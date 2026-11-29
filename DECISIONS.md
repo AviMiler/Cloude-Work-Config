@@ -2,6 +2,14 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-11-29: sql-access reduced to a small read-only skill
+
+**Decision:** `sql-access` only explains the interface, ships six read-only functions (connection string, SELECT, tables, columns, procedures, definitions), says it is read only and says where the connection string is (otherwise ask the user). Writes, procedure calls, performance diagnostics, `Test-SqlSetup`, the `CLAUDE.md` registration line and the Pester tests were removed.
+
+**Alternatives considered:** keeping the guarded write path behind the dry run and `-ExpectedRows`; keeping the diagnostics.
+
+**Why:** the user wanted it small and simple. The 1,884-line module and 119-line SKILL.md were too heavy for a small-context agent, and the write path was the riskiest part. The read-only guarantee is now a keyword check plus a rolled-back transaction; the real boundary is the database permissions. This supersedes the next entry (dry run and OUTPUT injection), which is kept for history. The change was made outside the enforcing-coding-workflow at the user's explicit request for that session.
+
 ## 2026-11-26: build-check hook: Stop event, bash, CRLF-proof command
 
 **Decision:** `check-build.sh` is a bash hook on the Stop event. It parses stdin with grep/sed, runs only tools already in the project (`dotnet build --no-restore`, local `node_modules/.bin/tsc` and `eslint`), and is started by `bash -c 'bash <(sed "s/\r$//" ~/.claude/hooks/check-build.sh)'` with timeout 300.
@@ -10,7 +18,7 @@ Short records of design decisions that are not obvious from the code. Newest fir
 
 **Why:** Stop gives one check per turn, bash fits Git Bash with no extra runtime, and stripping `\r` at launch makes the hook survive a CRLF copy (`.gitattributes` keeps the repo copy LF). `--no-restore` avoids network and slow restores. Accepted cost: it runs on every Stop while the tree has relevant changes; `CLAUDE_SKIP_CHECK=1` opts out.
 
-## 2026-11-26: sql-access dry run: OUTPUT injection and T-SQL text transactions
+## 2026-11-26: sql-access dry run: OUTPUT injection and T-SQL text transactions (superseded 2026-11-29)
 
 **Decision:** the write dry run captures old/new values by injecting an `OUTPUT` clause into the INSERT/UPDATE, inside a transaction that is always rolled back. Count-only fallback on errors such as 334 or 4186. `BEGIN TRAN` / `ROLLBACK` are sent as T-SQL text batches, not `SqlTransaction`. Stored procedures are a separate `Invoke-SqlProc`.
 
