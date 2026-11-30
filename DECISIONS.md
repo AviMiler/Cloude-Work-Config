@@ -2,6 +2,14 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-11-30: permissions.allow: read-only commands only
+
+**Decision:** `user/settings.json` gets an `allow` list of read-only commands: `Glob`/`Grep`, file viewing (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `diff`, `file`, `stat`, `du`, `df`, `tree`, `which`, path helpers, `date`, `whoami`), git read commands (`status`, `diff`, `log`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`, `describe`, `shortlog`, and exact read forms of `branch`, `tag`, `stash`, `config`, `remote`), and version/list commands for dotnet, node, npm and python. The existing `ask` (installs, network) and `deny` rules stay and take precedence.
+
+**Alternatives considered:** `Bash(powershell.exe:*)` (a prefix rule would also approve writes from `tfs-access` and `outlook-access`, and the command is base64, so it cannot be filtered per skill); `defaultMode: acceptEdits`; `dotnet build`/`dotnet test`/`npm run` (they run project code); `find` and `sort` (`-delete`, `-exec`, `-o` write); `echo`, `sed`, `env`, `printenv` (redirects, in-place edits, secrets); plain `git branch`, `git tag`, `git config` (they create or change things with arguments, so only the read forms are allowed).
+
+**Why:** the user got too many permission prompts and asked for everything that is read only and safe. Commit, push, merge, edits, installs and network stay on prompt.
+
 ## 2026-11-30: sql-access: explicit EncodedCommand wrapper and no temp .ps1; workflow only for very big changes
 
 **Decision:** `sql-access/SKILL.md` now has a "How to run it" section with the full Git Bash heredoc + `-EncodedCommand` wrapper (same as `tfs-access`) and an explicit ban on temp .ps1 files, `-File` and `$HOME`. Separately, the enforcing-coding-workflow is no longer the default for this repo: small and medium changes are made directly, and the workflow is kept only for very large changes (see `CLAUDE.md`).
