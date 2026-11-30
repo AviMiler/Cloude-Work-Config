@@ -21,7 +21,8 @@ Invoke-SqlRead -ConnectionString $cs -Sql 'SELECT TOP 5 Id, Name FROM dbo.Orders
 ## How to run it
 - Claude Code on the work machine usually runs commands through Git Bash. From Git Bash run PowerShell ONLY like this (quoted heredoc, `-EncodedCommand`):
 ```bash
-powershell.exe -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
+$ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Import-Module "$env:USERPROFILE\.claude\skills\sql-access\scripts\Sql.psm1" -Force
 $cs = Get-SqlConnectionString -Path 'appsettings.Development.json'
@@ -30,14 +31,16 @@ PS
 )"
 ```
 - The heredoc delimiter MUST be quoted (`'PS'`), otherwise bash expands `$vars` before PowerShell sees them.
-- `-OutputFormat Text` keeps errors as plain text (without it, stderr can arrive as CLIXML).
+- `-ExecutionPolicy Bypass` is required: without it, importing `Sql.psm1` fails with "running scripts is disabled on this system".
+- `-OutputFormat Text` keeps errors as plain text (without it, stderr can arrive as CLIXML). `$ProgressPreference = 'SilentlyContinue'` removes the "Preparing modules for first use" progress noise, which otherwise also arrives as CLIXML.
 - Never create a .ps1 or any other temporary file, never `powershell -File ...`, and never `$HOME` (in Git Bash it can point to another drive; inside PowerShell use `$env:USERPROFILE`). Run the code directly with the wrapper above.
 - Keep one block under about 10,000 characters; split bigger jobs into several calls.
 - If the shell is already PowerShell (no bash), run the block directly, without the wrapper.
 
 ## Connection string
 - It is in the `ConnectionStrings` section of the project's `appsettings.Development.json`.
-- If that file is not there, or has several entries, ask the user for the path / entry name. Do not guess.
+- If that file is not there, ask the user for the path. Do not guess.
+- If it has several entries, `Get-SqlConnectionString` fails with `Several entries, pass -Name: A, B`. Ask the user which entry to use, then run again with `-Name <entry>`. Entry names are not secret and may be shown; the connection string itself must not be.
 - Never print the connection string, server or database name.
 
 ## Read only

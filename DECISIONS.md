@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-11-30: sql-access wrapper: ExecutionPolicy Bypass, silent progress, ask for -Name
+
+**Decision:** the Git Bash wrapper in `sql-access/SKILL.md` adds `-ExecutionPolicy Bypass` and `$ProgressPreference = 'SilentlyContinue'`, and the connection-string section says to ask the user for the entry name when `Get-SqlConnectionString` reports several entries.
+
+**Why:** first run on the work machine failed on `Import-Module` ("running scripts is disabled on this system"), the agent then added Bypass by itself, and the next run failed because the appsettings file had several entries and no `-Name` was passed; progress output also arrived as CLIXML despite `-OutputFormat Text`. Bypass is on the command line only, so no machine setting is changed. A group-policy-enforced policy could still block it; not seen on that machine.
+
 ## 2026-11-30: permissions.allow: read-only commands only
 
 **Decision:** `user/settings.json` gets an `allow` list of read-only commands (widened the same day at the user's request: `Read` without path limit, text/hash/process viewers, more git plumbing reads, `dotnet list`, `npm explain/root/prefix/config get`, `pip list/show/freeze`): `Read`/`Glob`/`Grep`, file viewing (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `diff`, `file`, `stat`, `du`, `df`, `tree`, `which`, path helpers, `date`, `whoami`), git read commands (`status`, `diff`, `log`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`, `describe`, `shortlog`, and exact read forms of `branch`, `tag`, `stash`, `config`, `remote`), and version/list commands for dotnet, node, npm and python. The existing `ask` (installs, network) and `deny` rules stay and take precedence.
