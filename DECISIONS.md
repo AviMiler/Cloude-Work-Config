@@ -2,6 +2,14 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-11-30: sql-access: explicit EncodedCommand wrapper and no temp .ps1; workflow only for very big changes
+
+**Decision:** `sql-access/SKILL.md` now has a "How to run it" section with the full Git Bash heredoc + `-EncodedCommand` wrapper (same as `tfs-access`) and an explicit ban on temp .ps1 files, `-File` and `$HOME`. Separately, the enforcing-coding-workflow is no longer the default for this repo: small and medium changes are made directly, and the workflow is kept only for very large changes (see `CLAUDE.md`).
+
+**Alternatives considered:** adding the global EncodedCommand rule to `user/CLAUDE.md` now (left as the planned feature in `AGENT_CONTEXT.md`); only forbidding .ps1 without giving the wrapper.
+
+**Why:** the old text said only "run it as `powershell.exe -EncodedCommand ...` (UTF-16LE base64)" with no working command and no ban, so the agent fell back to writing a temp .ps1 (quoting, Hebrew and base64 from Git Bash are easy to get wrong). That contradicts SR9. A copy-paste wrapper plus an explicit ban matches what `tfs-access` and `outlook-access` already do and those follow it. The workflow was too heavy for small edits like this one; the change was made directly at the user's request.
+
 ## 2026-11-29: sql-access reduced to a small read-only skill
 
 **Decision:** `sql-access` only explains the interface, ships six read-only functions (connection string, SELECT, tables, columns, procedures, definitions), says it is read only and says where the connection string is (otherwise ask the user). Writes, procedure calls, performance diagnostics, `Test-SqlSetup`, the `CLAUDE.md` registration line and the Pester tests were removed.

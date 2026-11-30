@@ -17,7 +17,23 @@ Get-SqlProc -ConnectionString $cs -Like '%Order%'
 Get-SqlDefinition -ConnectionString $cs -Object 'dbo.GetOrders'
 Invoke-SqlRead -ConnectionString $cs -Sql 'SELECT TOP 5 Id, Name FROM dbo.Orders WHERE Id > @id' -Parameters @{ id = 100 }
 ```
-- From Git Bash, run it as `powershell.exe -NoProfile -EncodedCommand ...` (UTF-16LE base64 of the block); inside PowerShell run it directly.
+
+## How to run it
+- Claude Code on the work machine usually runs commands through Git Bash. From Git Bash run PowerShell ONLY like this (quoted heredoc, `-EncodedCommand`):
+```bash
+powershell.exe -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Import-Module "$env:USERPROFILE\.claude\skills\sql-access\scripts\Sql.psm1" -Force
+$cs = Get-SqlConnectionString -Path 'appsettings.Development.json'
+Get-SqlTable -ConnectionString $cs -Like '%Order%'
+PS
+)"
+```
+- The heredoc delimiter MUST be quoted (`'PS'`), otherwise bash expands `$vars` before PowerShell sees them.
+- `-OutputFormat Text` keeps errors as plain text (without it, stderr can arrive as CLIXML).
+- Never create a .ps1 or any other temporary file, never `powershell -File ...`, and never `$HOME` (in Git Bash it can point to another drive; inside PowerShell use `$env:USERPROFILE`). Run the code directly with the wrapper above.
+- Keep one block under about 10,000 characters; split bigger jobs into several calls.
+- If the shell is already PowerShell (no bash), run the block directly, without the wrapper.
 
 ## Connection string
 - It is in the `ConnectionStrings` section of the project's `appsettings.Development.json`.
