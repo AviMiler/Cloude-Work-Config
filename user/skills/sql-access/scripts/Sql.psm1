@@ -7,7 +7,7 @@ function Get-SqlConnectionString {
         [string]$Path = 'appsettings.Development.json',
         [string]$Name
     )
-    if (-not (Test-Path -LiteralPath $Path)) { throw "Settings file not found: $Path (ask the user for the path)" }
+    if (-not (Test-Path -LiteralPath $Path)) { throw "Settings file not found: $Path. Do NOT create it: search the project subfolders, then ask the user for the path or the connection string" }
     $json = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
     $entries = @($json.ConnectionStrings.PSObject.Properties)
     if ($entries.Count -eq 0) { throw "No ConnectionStrings section in $Path" }

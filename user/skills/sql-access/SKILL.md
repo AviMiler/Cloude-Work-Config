@@ -38,8 +38,10 @@ PS
 - If the shell is already PowerShell (no bash), run the block directly, without the wrapper.
 
 ## Connection string
-- It is in the `ConnectionStrings` section of the project's `appsettings.Development.json`.
-- If that file is not there, ask the user for the path. Do not guess.
+- This is only a suggestion of where to look: the connection string is usually in the `ConnectionStrings` section of the project's `appsettings.Development.json`. The file is not part of this skill and is not required to exist.
+- Before deciding it is missing, search the project folder and its subfolders (the current directory may not be the project folder).
+- If you find no file or no usable connection string, STOP and ask the user for the path or the connection string. Do not guess.
+- NEVER create or edit `appsettings*.json` or any other settings file, and never write a connection string into any file.
 - If it has several entries, `Get-SqlConnectionString` fails with `Several entries, pass -Name: A, B`. Ask the user which entry to use, then run again with `-Name <entry>`. Entry names are not secret and may be shown; the connection string itself must not be.
 - Never print the connection string, server or database name.
 
