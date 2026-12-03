@@ -55,10 +55,8 @@ Location: `user/skills/tfs-access/` (`SKILL.md`, `references/`, `scripts/Tfs.psm
 - SQL7 Docs: README has a `sql-access` skills row and a short `sql-access` section (no registration line, no `Test-SqlSetup`).
 
 ## 4. workflow tools (WF)
-For a slow, weak, small-context work-side Claude doing .NET and React tasks: small focused steps with fast feedback. Location: `user/skills/plan-task/`, `user/skills/next-step/`, `user/templates/project-CLAUDE.md`, `user/hooks/check-build.sh`, `hooks.Stop` in `user/settings.json`, `.gitattributes` (`*.sh text eol=lf`). Existing skills are untouched.
+For a slow, weak, small-context work-side Claude doing .NET and React tasks: small focused steps with fast feedback. Location: `user/templates/project-CLAUDE.md`, `user/hooks/check-build.sh`, `hooks.Stop` in `user/settings.json`, `.gitattributes` (`*.sh text eol=lf`). Existing skills are untouched.
 
-- WF1 `plan-task` (user-invoked: `disable-model-invocation`, `argument-hint`, about 30 lines): finds code with Grep/Glob first, reads only needed line ranges (uses `PROJECT_MAP.md` if present), asks only if genuinely unclear, writes `PLAN.md` at the project root (Goal, Files to change, Do-not-touch, Example to copy, Done-when, numbered `- [ ]` steps of 1-2 files each with its own check command). No code edits. Ends by telling the user to /clear and run /next-step.
-- WF2 `next-step` (user-invoked, about 30 lines): takes ONLY the first unchecked step of `PLAN.md`, makes the change, runs the step's check, at most 2 fix attempts, then stops and reports (no loop). On success marks `- [x]`, adds at most one short note line, tells the user to /clear and run /next-step again (or that all is done, suggesting deleting `PLAN.md`). Never starts the next step; never edits files outside the step's list without asking.
 - WF3 `user/templates/project-CLAUDE.md`: skeleton of about 30 lines for the user to fill per project (build/test/lint commands with quiet flags for .NET and React, where things are, 3-5 conventions, example-to-copy pointers, running a single test). Copied to `~/.claude/templates/`; not loaded automatically. No org-specific values (SR4).
 - WF4 `check-build.sh` (Stop hook, bash for Git Bash, no jq, no installs, no network, no npx):
   - Exits 0 if stdin has `"stop_hook_active": true`, if `CLAUDE_SKIP_CHECK=1`, or if no relevant changed file exists. Changed files come from `git status --porcelain -uall` (`core.quotepath=off`); deleted files and `node_modules`/`dist`/`build` are skipped.
@@ -66,10 +64,10 @@ For a slow, weak, small-context work-side Claude doing .NET and React tasks: sma
   - `*.ts/*.tsx/*.js/*.jsx`: nearest `package.json` dir; `node_modules/.bin/tsc --noEmit -p` if `tsc` and `tsconfig.json` exist; `node_modules/.bin/eslint --quiet` on the changed files only if `eslint` exists.
   - Errors are deduped and capped at about 30 lines under the header "Build/lint errors in changed files (git status). Fix them before finishing:", printed to stderr, exit 2 (Claude sees them and continues). Otherwise exit 0.
   - Registered with event Stop (not PostToolUse: a build per edit is too slow on that machine); runs on every Stop while the tree has relevant changes (accepted). Settings command is CRLF-proof: `bash -c 'bash <(sed "s/\r$//" ~/.claude/hooks/check-build.sh)'`, timeout 300.
-- WF5 Docs: README has rows for both skills, `hooks/` and `templates/` in the structure, the loop `/plan-task` -> /clear -> `/next-step` -> /clear ..., and install lines for `hooks/` and `templates/`; the `hooks` entry must be merged by hand into an existing `settings.json`.
+- WF5 Docs: README has `hooks/` and `templates/` in the structure and install lines for them; the `hooks` entry must be merged by hand into an existing `settings.json`. (The `plan-task` and `next-step` skills were removed 2026-12-03.)
 
 ### Unverified until the user's smoke test at work (workflow tools, section 4)
-The Stop hook under real Git Bash: `~` expansion and `<(...)` process substitution in the settings command; `stop_hook_active` grep/sed parsing; `git status` path handling; real `dotnet`, `tsc` and `eslint` timing against the 300 s timeout; the exit-2 feedback reaching Claude; no endless Stop loop. Whether the skills keep a weak model on one step.
+The Stop hook under real Git Bash: `~` expansion and `<(...)` process substitution in the settings command; `stop_hook_active` grep/sed parsing; `git status` path handling; real `dotnet`, `tsc` and `eslint` timing against the 300 s timeout; the exit-2 feedback reaching Claude; no endless Stop loop. 
 
 ### Unverified until the user's smoke test at work (sql-access)
 The whole module has never run: `System.Data.SqlClient` on the real server; `Get-SqlConnectionString` on real appsettings files (BOM and `//` comments make `ConvertFrom-Json` fail on PowerShell 5.1); the always-rolled-back transaction; the read-only keyword check; `-EncodedCommand` with the real `powershell.exe`.
