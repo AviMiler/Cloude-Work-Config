@@ -43,6 +43,10 @@ PS
 - If it has several entries, `Get-SqlConnectionString` fails with `Several entries, pass -Name: A, B`. Ask the user which entry to use, then run again with `-Name <entry>`. Entry names are not secret and may be shown; the connection string itself must not be.
 - Never print the connection string, server or database name.
 
+## Only reading a procedure
+- If the task needs only the source of a stored procedure (to read, explain or review it), do not connect to the database. Ask the user for it with the AskUserQuestion tool (a question the user answers inside the session, not a new message): ask for the procedure name and to paste its full text in the answer's free-text ("Other") field.
+- Use the pasted text as the procedure source. If the user does not have it, fall back to `Get-SqlDefinition`.
+
 ## Read only
 - Never write: no INSERT, UPDATE, DELETE, MERGE, DDL, and no EXEC of procedures. Only read data and read procedure source with `Get-SqlDefinition`.
 - One SELECT per call, with a narrow `WHERE` and `TOP`. Values go through `-Parameters`, never string concatenation.

@@ -52,6 +52,7 @@ Location: `user/skills/tfs-access/` (`SKILL.md`, `references/`, `scripts/Tfs.psm
 - SQL4 Read only: the module has no write function. `Invoke-SqlRead` refuses anything that is not a single `SELECT`/`WITH` and any statement containing INSERT, UPDATE, DELETE, MERGE, DROP, ALTER, CREATE, TRUNCATE, EXEC, EXECUTE, GRANT or INTO. This is a pattern check, not a T-SQL parser (it can also refuse a harmless statement that contains one of these words); the real boundary is the user's database permissions. SKILL.md tells the agent never to write or to call procedures, and to give the user the SQL to run themselves if a change is requested.
 - SQL5 Removed from the earlier version: writes and procedure calls with dry run, `-Commit`/`-ExpectedRows`, TXN detection; plan, top-queries, blocking and waits diagnostics; `Get-SqlIndex`, `Get-SqlForeignKey`; `Test-SqlSetup`; discovery of appsettings files and the `sql-access:` registration line; output masking and error Kinds. Errors now surface as plain .NET exceptions.
 - SQL6 Encoding: files ASCII or UTF-8 with BOM (SR10).
+- SQL8 Reading only a procedure (added 2026-12-03): SKILL.md tells Claude to ask the user to paste the procedure text through the AskUserQuestion tool (answer in the session, free-text field) instead of connecting; `Get-SqlDefinition` stays as fallback.
 - SQL7 Docs: README has a `sql-access` skills row and a short `sql-access` section (no registration line, no `Test-SqlSetup`).
 
 ## 4. workflow tools (WF)

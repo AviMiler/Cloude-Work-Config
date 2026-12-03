@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-03: sql-access: when only a procedure's source is needed, Claude asks the user to paste it via AskUserQuestion instead of connecting to the database.
+
 - 2026-12-03: Added the user-invoked big-work skill (explore, architecture with user approval, build, independent verify; built-in agents only).
 
 - 2026-12-03: Removed the plan-task and next-step skills at the user's request (README, spec section 4 and AGENT_CONTEXT updated). The project CLAUDE.md template and the Stop hook stay.
