@@ -14,6 +14,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - Container: pwsh 7.4 + Pester + PSScriptAnalyzer must be installed each session (not preinstalled); the full suite takes more than 5 minutes.
 
 ## Last Changes
+- big-work skill added (2026-12-03): /big-work, four built-in agent stages, spec section 4 WF6; never run.
 - Workflow tools: user/templates (plan-task/next-step skills removed 2026-12-03)/project-CLAUDE.md, Stop hook user/hooks/check-build.sh (settings.json hooks.Stop); spec section 4.
 - sql-access simplified (2026-11-29, outside the workflow at the user's request) to a read-only skill: 6 functions, ~35-line SKILL.md, no tests, no writes; spec section 3 and README updated; never run.
 - tfs-access module (Tfs.psm1 + tfs-config.psd1) shipped; spec.md created; 197 Pester tests, PSSA clean, write paths unverified.
