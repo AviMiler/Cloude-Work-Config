@@ -2,6 +2,14 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-06: agent-orchestration: mandatory, enforced from CLAUDE.md, orchestrator does no tool work
+
+**Decision:** a model-invoked skill plus a section 5 in `user/CLAUDE.md` that requires loading it first in every request with a tool call. The main session may only use Agent, SendMessage and AskUserQuestion; all reading, searching, editing and commands go to subagents, in dependency waves, with every independent task of a wave launched in one message. Writers run in parallel only with non-overlapping file lists. Pure chat answers (no tool) are exempt.
+
+**Alternatives considered:** skill description only (auto-loading is unreliable on a weak model, so the CLAUDE.md line enforces it); a Stop/PreToolUse hook that blocks tools in the main session (hooks cannot tell the main session from a subagent reliably, and it would break the Stop build hook flow).
+
+**Why:** the user asked that every request and every step be done by a separate agent, in parallel where possible. It also fits CLAUDE.md section 4 (keep the 64k main context small). Cost accepted: more total tokens and more agent launches for small tasks.
+
 ## 2026-12-01: sql-access: appsettings is only a suggestion; never create it
 
 **Decision:** `sql-access/SKILL.md`, the error text in `Get-SqlConnectionString`, `spec.md` (SQL2) and the README say that `appsettings.Development.json` is only a suggestion of where to look for the connection string. The agent searches the project subfolders first, then stops and asks the user, and never creates or edits a settings file or writes a connection string to a file.

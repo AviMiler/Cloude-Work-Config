@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-06: Added the mandatory agent-orchestration skill (main session only orchestrates; every step is a separate subagent; independent agents run in parallel waves; fresh verifier per change) and section 5 in user/CLAUDE.md that requires it for every task.
+
 - 2026-12-03: sql-access: when only a procedure's source is needed, Claude asks the user to paste it via AskUserQuestion instead of connecting to the database.
 
 - 2026-12-03: Added the user-invoked big-work skill (explore, architecture with user approval, build, independent verify; built-in agents only).

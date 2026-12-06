@@ -14,6 +14,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - Container: pwsh 7.4 + Pester + PSScriptAnalyzer must be installed each session (not preinstalled); the full suite takes more than 5 minutes.
 
 ## Last Changes
+- agent-orchestration skill (2026-12-06): mandatory for every task via user/CLAUDE.md section 5; spec WF7; never run.
 - Hebrew content sections in tfs-access and outlook-access SKILL.md (docs only); spec SR11/TFS12; unverified at work.
 - tfs-access recipe 13 (my items -> email, in-process send-mail.ps1) + outlook-access rule 6; spec SR9 extended; docs only.
 - big-work skill added (2026-12-03): /big-work, four built-in agent stages, spec section 4 WF6; never run.
