@@ -24,7 +24,7 @@ spec.md          (דרישות הפרויקט והסקילים)
 | סקיל | מה עושה |
 |---|---|
 | `tfs-access` | עבודה מול שרת ה-TFS (Azure DevOps Server) הפנימי דרך REST מ-PowerShell. מודול `scripts/Tfs.psm1` עם פונקציות מוכנות (פריטים שלי, PR, בילדים, deployments, סיכום יומי ועוד) והגדרות ב-`scripts/tfs-config.psd1` |
-| `sql-access` | קריאה בלבד מ-SQL Server של הפרויקט מ-PowerShell: רשימת טבלאות ועמודות, רשימת פרוצדורות וקריאת הקוד שלהן, ושאילתת SELECT. החיבור נלקח מ-`appsettings.Development.json` (מקטע `ConnectionStrings`), ואם הקובץ לא שם הסוכן שואל אותך. מודול קטן `scripts/Sql.psm1` |
+| `sql-access` | קריאה בלבד מ-SQL Server של הפרויקט מ-PowerShell: רשימת טבלאות ועמודות, רשימת פרוצדורות וקריאת הקוד שלהן, ושאילתת SELECT. את מחרוזת החיבור הסוכן מחפש ב-`appsettings.Development.json` (מקטע `ConnectionStrings`) כהצעה בלבד, ואם לא נמצאה הוא שואל אותך ולא יוצר קובץ. מודול קטן `scripts/Sql.psm1` |
 | `project-map` | יצירת `PROJECT_MAP.md` – מפה קצרה של הפרויקט לסוכן |
 | `microservices-logging-placement` | איפה, באיזו רמה ומה לרשום בלוגים במיקרו-שירותים |
 | `big-work` | משימת קוד גדולה בארבעה שלבים: סוכן חקירה, ארכיטקטורה (באישורך), ביצוע ובדיקה עצמאית. הסשן הראשי מנהל. רץ רק כשמקלידים `/big-work` |
@@ -61,7 +61,7 @@ Test-TfsSetup
 3. אם Windows חוסם את הקבצים שהועתקו (מסומנים כ"הורדו מהאינטרנט") או שהרצת `Import-Module` נחסמת – להריץ `Unblock-File "$env:USERPROFILE\.claude\skills\tfs-access\scripts\*"`. לא משנים את ה-execution policy.
 
 ### sql-access
-הסקיל קורא רק. אין קובץ הגדרות ואין פרטי שרת ב-repo: מחרוזת החיבור נקראת מ-`appsettings.Development.json` של הפרויקט (מקטע `ConnectionStrings`), ואם אין קובץ כזה או שיש כמה רשומות, הסוכן שואל אותך.
+הסקיל קורא רק. אין קובץ הגדרות ואין פרטי שרת ב-repo: `appsettings.Development.json` של הפרויקט (מקטע `ConnectionStrings`) הוא רק הצעה לאן לחפש את מחרוזת החיבור, לא קובץ שחייב להיות קיים. הסוכן מחפש בתת-התיקיות של הפרויקט, ואם אין קובץ או מחרוזת שמישה, או שיש כמה רשומות, הוא עוצר ושואל אותך. הוא אף פעם לא יוצר או עורך קובץ הגדרות.
 
 ## התקנה במחשב העבודה
 **Windows (PowerShell):**

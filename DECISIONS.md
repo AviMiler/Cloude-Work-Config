@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-01: sql-access: appsettings is only a suggestion; never create it
+
+**Decision:** `sql-access/SKILL.md`, the error text in `Get-SqlConnectionString`, `spec.md` (SQL2) and the README say that `appsettings.Development.json` is only a suggestion of where to look for the connection string. The agent searches the project subfolders first, then stops and asks the user, and never creates or edits a settings file or writes a connection string to a file.
+
+**Why:** an agent that did not find the file created one itself. The skill only said "ask the user" and banned temp .ps1 files, so nothing forbade creating a settings file, and the module reads the connection string only from that file. The default path is relative, so a file in a subfolder is also reported as missing. Cause inferred from the text, not from the failed run's log.
+
 ## 2026-11-30: sql-access wrapper: ExecutionPolicy Bypass, silent progress, ask for -Name
 
 **Decision:** the Git Bash wrapper in `sql-access/SKILL.md` adds `-ExecutionPolicy Bypass` and `$ProgressPreference = 'SilentlyContinue'`, and the connection-string section says to ask the user for the entry name when `Get-SqlConnectionString` reports several entries.
