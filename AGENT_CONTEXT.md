@@ -15,6 +15,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 
 ## Last Changes
 - Hebrew content sections in tfs-access and outlook-access SKILL.md (docs only); spec SR11/TFS12; unverified at work.
+- tfs-access recipe 13 (my items -> email, in-process send-mail.ps1) + outlook-access rule 6; spec SR9 extended; docs only.
 - Workflow tools: plan-task/next-step skills, user/templates/project-CLAUDE.md, Stop hook user/hooks/check-build.sh (settings.json hooks.Stop); spec section 4.
 - sql-access simplified (2026-11-29, outside the workflow at the user's request) to a read-only skill: 6 functions, ~35-line SKILL.md, no tests, no writes; spec section 3 and README updated; never run.
 - tfs-access module (Tfs.psm1 + tfs-config.psd1) shipped; spec.md created; 197 Pester tests, PSSA clean, write paths unverified.
@@ -26,4 +27,5 @@ Skills must not create files if possible (run commands directly); needed scripts
 - tfs follow-ups: masking gaps (AccountKey=, `--password x`, PEM, short host/IP, titles); truncate-before-mask straddle; empty 200 body -> null; `[` `]` in `-Definition`; batch dropped-ids/encoding warnings; Deployed outer catch drops release name.
 - User: try the sql-access functions once at work (tables, columns, procedures, one SELECT) and report what fails; the module has never run and no tests exist.
 - User: at work, check that Hebrew display/matching and the read-mail Date line (month/day/year) behave as the skills now say.
-- Next features: 2 outlook `-AttachAsTxt` + global EncodedCommand rule in user/CLAUDE.md, 3 project-map `--check`, 4 logging lint, 5 install.ps1.
+- User: at work, run recipe 13 once: a successful send must not print "send failed", and its `-ge 200` cap check must stay equal to `MaxTop` in tfs-config.psd1.
+- Next features: 2 outlook `-AttachAsTxt` + global EncodedCommand rule in user/CLAUDE.md (the multi-line mail body rule is already done: SR9, outlook rule 6), 3 project-map `--check`, 4 logging lint, 5 install.ps1.
