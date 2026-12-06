@@ -1,5 +1,11 @@
 # Changelog
 
+- 2026-12-03: sql-access: when only a procedure's source is needed, Claude asks the user to paste it via AskUserQuestion instead of connecting to the database.
+
+- 2026-12-03: Added the user-invoked big-work skill (explore, architecture with user approval, build, independent verify; built-in agents only).
+
+- 2026-12-03: Removed the plan-task and next-step skills at the user's request (README, spec section 4 and AGENT_CONTEXT updated). The project CLAUDE.md template and the Stop hook stay.
+
 - 2026-11-29: sql-access cut down to a small read-only skill (6 functions, short SKILL.md): list tables, columns and procedures, read procedure source, run one SELECT; the connection string comes from appsettings.Development.json or the user is asked. Removed writes, procedure calls, diagnostics, Test-SqlSetup, the registration line and the 338 tests. Done outside the coding workflow at the user's request; never run.
 - 2026-11-26: Added "Hebrew content" rules to tfs-access and outlook-access SKILL.md (display is not corruption, bidi/niqqud, HTML fields, reply chains), since TFS and mail are in Hebrew. Deviation: read-mail.ps1 dates are month/day/year, not day/month.
 - 2026-11-26: tfs-access recipe 13 "my open items -> email" (one EncodedCommand block, in-process send-mail.ps1) plus an outlook-access rule for generated bodies; cuts a many-call field run to one. Docs only, unverified at work.
