@@ -1,6 +1,7 @@
 # Changelog
 
 - 2026-11-29: sql-access cut down to a small read-only skill (6 functions, short SKILL.md): list tables, columns and procedures, read procedure source, run one SELECT; the connection string comes from appsettings.Development.json or the user is asked. Removed writes, procedure calls, diagnostics, Test-SqlSetup, the registration line and the 338 tests. Done outside the coding workflow at the user's request; never run.
+- 2026-11-26: Added "Hebrew content" rules to tfs-access and outlook-access SKILL.md (display is not corruption, bidi/niqqud, HTML fields, reply chains), since TFS and mail are in Hebrew. Deviation: read-mail.ps1 dates are month/day/year, not day/month.
 
 - 2026-11-26: Added workflow tools for a small-context agent: /plan-task and /next-step skills (PLAN.md, one step per run), project CLAUDE.md template, and a Stop hook that builds/lints changed .NET/React files (CRLF-proof command). Hook unverified on Windows Git Bash.
 

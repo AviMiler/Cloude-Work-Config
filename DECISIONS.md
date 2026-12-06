@@ -31,6 +31,13 @@ Short records of design decisions that are not obvious from the code. Newest fir
 **Alternatives considered:** keeping the guarded write path behind the dry run and `-ExpectedRows`; keeping the diagnostics.
 
 **Why:** the user wanted it small and simple. The 1,884-line module and 119-line SKILL.md were too heavy for a small-context agent, and the write path was the riskiest part. The read-only guarantee is now a keyword check plus a rolled-back transaction; the real boundary is the database permissions. This supersedes the next entry (dry run and OUTPUT injection), which is kept for history. The change was made outside the enforcing-coding-workflow at the user's explicit request for that session.
+## 2026-11-26: Hebrew content rules: inline in both skills, not a shared skill
+
+**Decision:** tfs-access and outlook-access each get their own short "Hebrew content" section in SKILL.md. The shared rules (display is not corruption, strip bidi marks and niqqud, geresh/gershayim, Hebrew answers) are written in both. The tfs section has the HTML and search rules, the outlook section the reply-chain and date rules.
+
+**Alternatives considered:** one new shared skill `hebrew-content` that both SKILL.md files point to.
+
+**Why:** the work-side model is small-context and weak, and follows a pointer to another skill unreliably. Inline rules are always in the context that is already loaded. Cost accepted: 3-4 shared bullets are duplicated, so a change to one of them must be made in both skills (keep them in sync). The outlook date rule differs on purpose: `read-mail.ps1` prints month/day/year (invariant culture), not the Hebrew day/month order.
 
 ## 2026-11-26: build-check hook: Stop event, bash, CRLF-proof command
 
