@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-13: microservices-logging-placement: removed security-event logging, OWASP references, "Data to exclude" and the security-only rules (injection, truncation, trusted sources, flooding); the skill no longer handles log security.
+
 - 2026-12-13: microservices-logging-placement: added a Scope section (only try/catch, good logs and log cleanup using the existing setup; no other settings; ask the user if a change outside this is unavoidable).
 
 - 2026-12-13: microservices-logging-placement: added a mapping step (one read-only agent maps boundaries first; dependent files go to one agent as a process).
