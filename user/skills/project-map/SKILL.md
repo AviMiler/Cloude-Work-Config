@@ -25,22 +25,30 @@ What it captures per file:
 
 Skipped: node_modules, bin, obj, dist, build, .git, Migrations, lib, *.min.js, *.d.ts, *.Designer.cs, generated files.
 
-## Stage 2 — Agent fills descriptions
+## Stage 2 — Fill descriptions with MAX parallel sub-agents
 
-Replace every `⟨?⟩` marker:
-- `## Overview`: 3–6 lines — purpose, stack, entry points (Program.cs, main.tsx/index.js), how to run/build, where config lives.
+The main agent only orchestrates: it never reads source files itself. Replace every `⟨?⟩` marker like this:
+
+1. Parse the map: list each `### dir/` section (its text), plus `## Overview`.
+2. Launch ALL sub-agents in ONE message (several Agent calls in the same reply) so they run concurrently. Never one per message. Agents:
+   - one per `### dir/` section;
+   - for a big dir, one per group of ~10 non-obvious files (plus one for the dir line itself);
+   - one for `## Overview`: purpose, stack, entry points (Program.cs, main.tsx/index.js), how to run/build, where config lives (3–6 lines);
+   - one for `## Flows` (2–5 one-line key flows, e.g. `UI EmployeeList → GET /api/employees → EmployeesController.GetAll → IEmployeeService → AppDb.Employees`) and `## Conventions` (≤5 lines, only if clear patterns): reads the script output only, plus key entry files.
+3. Brief each agent with: its section text, the rules below, and "return ONLY the filled section text, no commentary; do not write or edit any file".
+4. Merge the returned sections into `PROJECT_MAP.md` (the main agent writes it). Keep the legend lines intact.
+
+Rules given to every sub-agent:
 - Each `### dir/ ⟨?⟩`: ≤10 words on the folder's role.
-- Only for non-obvious files: append ` — <≤8 words>` to the line. Do NOT describe files whose name + symbols already say it.
+- Only non-obvious files: append ` — <≤8 words>`. Do NOT describe files whose name + symbols already say it.
+- Read only what is needed (heads of files, signatures). Never paste code into the map.
+- Keep the line format of the section unchanged; only replace `⟨?⟩` and append descriptions.
 
-Rules for this stage:
-- Read files only as needed to understand them (head of file, signatures). Never paste code into the map.
-- Keep the legend lines intact.
-- Add a final `## Flows` section with 2–5 one-line key flows, e.g. `UI EmployeeList → GET /api/employees → EmployeesController.GetAll → IEmployeeService → AppDb.Employees`.
-- Add `## Conventions` (≤5 lines) only if there are clear project patterns (naming, folder-per-feature, DTO mapping, etc.).
+Fallback: if no sub-agent tool is available, do all of the above sequentially yourself.
 
 ## Refresh
 
-When the map exists and code changed: rerun the script to a temp file (`--out PROJECT_MAP.new.md`), carry over existing descriptions for unchanged dirs/files, fill `⟨?⟩` only for new ones, then replace the old map.
+When the map exists and code changed: rerun the script to `PROJECT_MAP.new.md`, diff old vs new, and carry over existing descriptions for unchanged dirs/files. Launch parallel sub-agents (all in one message, same rules as Stage 2) only for new/changed dirs, new files, and Overview/Flows if entry points or routes changed. Merge, then replace the old map with the new one. Same fallback as Stage 2.
 
 ## Using the map (tell the consuming agent)
 

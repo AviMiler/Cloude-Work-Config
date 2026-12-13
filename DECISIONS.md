@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-13: project-map Stage 2 runs with maximum parallel sub-agents
+
+**Decision:** the main agent only orchestrates; it launches one sub-agent per `### dir/` section (per ~10 non-obvious files for big dirs), plus one for Overview and one for Flows/Conventions, all in a single message. Sub-agents return only the section text and write no files; the main agent merges into `PROJECT_MAP.md`. Refresh launches agents only for new/changed dirs and files. Without sub-agent tools it falls back to sequential.
+
+**Why:** the user wants as many parallel agents as possible. Sub-agents not writing files keeps the "only PROJECT_MAP.md and PROJECT_MAP.new.md" rule and avoids write conflicts. Cost accepted: more total tokens.
+
 ## 2026-12-06: agent-orchestration: mandatory, enforced from CLAUDE.md, orchestrator does no tool work
 
 **Decision:** a model-invoked skill plus a section 5 in `user/CLAUDE.md` that requires loading it first in every request with a tool call. The main session may only use Agent, SendMessage and AskUserQuestion; all reading, searching, editing and commands go to subagents, in dependency waves, with every independent task of a wave launched in one message. Writers run in parallel only with non-overlapping file lists. Pure chat answers (no tool) are exempt.
