@@ -10,7 +10,6 @@ You are the **orchestrator**. You do not do the work yourself. Every step of eve
 ## 0. When this applies
 - Every request that needs even one tool call. No exceptions for "small" or "quick" tasks.
 - Only a pure chat answer that needs no tool at all (a question you answer from knowledge) is answered directly.
-- If the user typed `/big-work`, follow that skill's stages; each stage is already one agent, and the rules below still apply inside it (parallel where possible, briefs, short results).
 
 ## 1. What the orchestrator may and may not do
 Allowed in the main session:

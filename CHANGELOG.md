@@ -1,6 +1,10 @@
 # Changelog
 - 2026-12-13: microservices-logging-placement: never remove an existing try/catch except log-and-rethrow; a catch that handles the error is itself the boundary (log inside it); ask the user before removing one.
 
+- 2026-12-13: Removed the big-work skill at the user's request (skill folder, README row, spec WF6, agent-orchestration reference). Earlier entries are unchanged.
+
+- 2026-12-13: project-map: Stage 2 and Refresh now run with the maximum number of parallel sub-agents (one per dir section or ~10-file group, plus Overview and Flows/Conventions, all in one message); sub-agents return text only and the main agent merges; sequential fallback.
+
 - 2026-12-13: microservices-logging-placement: switched from minimal to detailed logging for reconstructing production incidents (detail at Info, not Debug; start/end and steps per operation, per-item lines for failures in loops, context added to exceptions).
 
 - 2026-12-13: microservices-logging-placement: removed security-event logging, OWASP references, "Data to exclude" and the security-only rules (injection, truncation, trusted sources, flooding); the skill no longer handles log security.
