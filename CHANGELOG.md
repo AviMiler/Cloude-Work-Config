@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-13: microservices-logging-placement: never remove an existing try/catch except log-and-rethrow; a catch that handles the error is itself the boundary (log inside it); ask the user before removing one.
+
 - 2026-12-13: microservices-logging-placement: switched from minimal to detailed logging for reconstructing production incidents (detail at Info, not Debug; start/end and steps per operation, per-item lines for failures in loops, context added to exceptions).
 
 - 2026-12-13: microservices-logging-placement: removed security-event logging, OWASP references, "Data to exclude" and the security-only rules (injection, truncation, trusted sources, flooding); the skill no longer handles log security.
