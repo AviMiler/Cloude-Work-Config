@@ -91,5 +91,10 @@ Split the logging work across as many parallel agents as possible (launch them i
 - When a change cannot be limited to one file, give that agent one separate, self-contained process (for example one flow or one endpoint end to end), so that no two agents edit the same file.
 - Tell each agent exactly which file or process it owns, and that it must not touch anything else.
 
+Mapping step (before the parallel agents):
+1. Run one read-only agent first to map the boundaries and return a short summary: where the middleware and the global exception handler are, where the consumers/background jobs are (and who does retry and DLQ), whether correlationId and tracing are already injected, and which files already log.
+2. Give that summary to every file agent, so no one adds a duplicate log or skips one that no other layer will write.
+3. Files that depend on each other for the "log an error once, at the boundary" rule (for example a consumer with its retry/DLQ, or a controller with the service it calls) go to one agent as one process, not to separate file agents.
+
 ## Files rule
 If possible, do not create new files: add log statements inside the existing code files and use the existing logger. Do not create helper or wrapper files for logging unless there is no other way.
