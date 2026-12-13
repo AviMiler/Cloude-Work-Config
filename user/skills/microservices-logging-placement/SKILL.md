@@ -9,6 +9,15 @@ description: Where to place log statements in microservice code, at what level, 
 Log at boundaries (request in, call out, business event, error, security event), not inside internal logic.
 Every log entry must answer: when, where, who, and what (including the outcome).
 
+## Scope (what this skill may change)
+Only three things, using the existing logging setup as it is:
+1. try/catch handling (add, fix or remove, following the cross-cutting rules below).
+2. Good log statements (placement, level, fields).
+3. Cleanup of existing logs (duplicates, wrong levels, sensitive data, log-then-throw, noise).
+
+Do not touch anything beyond that: logger configuration, sinks, format, levels in config files, middleware registration, dependencies, or any other setting.
+If a problem makes a change outside this scope unavoidable (for example the logger is not registered, or the global exception handler is missing), stop and ask the user (AskUserQuestion) whether to change it. Do not change it on your own.
+
 ## Placement table
 
 | Location | Level | Include | Never include |

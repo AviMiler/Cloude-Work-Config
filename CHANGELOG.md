@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-13: microservices-logging-placement: added a Scope section (only try/catch, good logs and log cleanup using the existing setup; no other settings; ask the user if a change outside this is unavoidable).
+
 - 2026-12-13: microservices-logging-placement: added a mapping step (one read-only agent maps boundaries first; dependent files go to one agent as a process).
 
 - 2026-12-13: microservices-logging-placement: added a "Parallel agents" section (split the work across as many parallel agents as possible; one file per agent, or a separate process when one file is not possible).
