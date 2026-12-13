@@ -17,7 +17,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - agent-orchestration skill (2026-12-06): mandatory for every task via user/CLAUDE.md section 5; spec WF7; never run.
 - Hebrew content sections in tfs-access and outlook-access SKILL.md (docs only); spec SR11/TFS12; unverified at work.
 - tfs-access recipe 13 (my items -> email, in-process send-mail.ps1) + outlook-access rule 6; spec SR9 extended; docs only.
-- big-work skill added (2026-12-03): /big-work, four built-in agent stages, spec section 4 WF6; never run.
+- big-work skill removed (2026-12-13) at the user's request.
 - Workflow tools: user/templates (plan-task/next-step skills removed 2026-12-03)/project-CLAUDE.md, Stop hook user/hooks/check-build.sh (settings.json hooks.Stop); spec section 4.
 - sql-access simplified (2026-11-29, outside the workflow at the user's request) to a read-only skill: 6 functions, ~35-line SKILL.md, no tests, no writes; spec section 3 and README updated; never run.
 - tfs-access module (Tfs.psm1 + tfs-config.psd1) shipped; spec.md created; 197 Pester tests, PSSA clean, write paths unverified.

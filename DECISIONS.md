@@ -104,3 +104,7 @@ Short records of design decisions that are not obvious from the code. Newest fir
 - The only cost is the PSScriptAnalyzer rule `PSAvoidGlobalVars`; it is suppressed on that one function with a written justification.
 
 **Consequences:** the values live in the PowerShell session and could be printed by a careless command; SKILL.md says never to print them. `Hide-TfsSecret` masks the base URL and host in everything the module outputs.
+
+## big-work removed (2026-12-13)
+
+Removed at the user's request. Live references (README, spec WF6, agent-orchestration) were deleted; CHANGELOG history was kept. No other skill depended on it.
