@@ -1,13 +1,16 @@
 ---
 name: microservices-logging-placement
-description: Where to place log statements in microservice code, at what level, and with which fields. Use this skill whenever writing or reviewing service code, controllers, middleware, message consumers, background jobs, outbound calls to other services or databases, authentication/authorization code, or error handling, even if the user does not mention logging explicitly. Assumes the logging infrastructure (logger, sinks, format, shipping) already exists; this skill covers only what to log, where, and how much.
+description: Where to place log statements in microservice code, at what level, and with which fields, so that an incident in production can be reconstructed from the logs alone. Use this skill whenever writing or reviewing service code, controllers, middleware, message consumers, background jobs, outbound calls to other services or databases, authentication/authorization code, or error handling, even if the user does not mention logging explicitly. Assumes the logging infrastructure (logger, sinks, format, shipping) already exists; this skill covers only what to log, where, and how much.
 ---
 
 # Log placement, levels and content
 
 ## Core principle
-Log at boundaries (request in, call out, business event, error), not inside internal logic.
+The goal is to reconstruct what actually happened on the production server, after the fact, from the logs alone. Debug is off in production and cannot be turned on retroactively, so everything needed for reconstruction is logged at Info (or higher), not Debug.
+Log the full path of every operation: what came in, which path was taken and why, what each step and each external call returned, what changed, and where and why it failed.
 Every log entry must answer: when, where, who, and what (including the outcome).
+
+Reconstruction test: from the Info logs alone, can someone tell what input arrived, which branch was taken and with which values, what every call returned, what was changed (before and after), and where it failed? If not, add the missing lines.
 
 ## Scope (what this skill may change)
 Only three things, using the existing logging setup as it is:
@@ -20,17 +23,18 @@ If a problem makes a change outside this scope unavoidable (for example the logg
 
 ## Placement table
 
-| Location | Level | Include | Never include |
-|---|---|---|---|
-| Inbound request (middleware / controller / handler) | Info always, including 4xx and 5xx (the exception itself is logged by the exception handler) | One line per request: method, route, status, duration, caller identity | Body, sensitive headers |
-| Outbound call (HTTP to another service, DB, message publish) | Debug on success; Warn when duration exceeds a threshold; Warn on retry or timeout; do NOT log the final failure here, throw it up | Target, operation, duration, status, attempt number | Full payload |
-| Business logic / service layer | Info only for significant business events (create, status transition, cancel); Debug for decision branches | Entity IDs, status field before and after | A line per statement, logs inside loops, full entity objects |
-| Data access (repository) | Usually nothing; Warn on slow query above threshold | Operation name, duration, row count | Query text with values, record data |
-| Global exception handler | Error for unexpected exceptions (with stack); Info for expected failures (not found, business rule rejection) without stack | Full exception, business context (entity IDs) | Logging the same error twice |
-| Consumer / background job | Info at start and end; Warn on retry or DLQ; Error on final failure (this is the boundary) | messageId, event type, attempt number, duration | Full message body |
-| Startup / shutdown | Info once; Critical if startup fails | Version, environment, dependencies checked, shutdown or failure reason | Secrets, connection strings |
-| Health checks | Nothing; log only on state change | Previous state -> new state | A line per check |
-| Helpers, mappers, pure logic | Nothing | | |
+| Location | Level | Include |
+|---|---|---|
+| Inbound request (middleware / controller / handler) | Info at start and at end, including 4xx and 5xx (the exception itself is logged by the exception handler) | Start: method, route, key input values (IDs, filters, amounts, statuses), caller identity. End: status, duration, result summary (counts, created or changed IDs) |
+| Business logic / service layer | Info for every significant step | Operation entry with its key inputs; each decision branch taken and the values that decided it; state changes with before and after; result of the step |
+| Outbound call (HTTP to another service, DB, message publish) | Info before and after; Warn on slow, retry or timeout; do NOT log the final failure here, throw it up (with context) | Before: target, operation, key arguments. After: status, duration, result summary (row count, IDs, response status), attempt number |
+| Data access (repository) | Info for writes and for reads that drive a decision; Warn on slow query | Operation name, key parameters, row count or affected rows, duration, before and after values of changed fields |
+| Global exception handler | Error for unexpected exceptions (with stack); Info for expected failures (not found, business rule rejection) without stack | Full exception, operation, key inputs, entity IDs, the last step reached |
+| Consumer / background job | Info at start, at each step and at end; Warn on retry or DLQ; Error on final failure (this is the boundary) | messageId, event type, key message fields, attempt number, step, outcome, duration |
+| Loops | Info summary line; Info per item only when the item failed, was skipped or changed state | Count, successes, failures; for per-item lines: item ID and reason (bounded list of IDs, not the whole collection) |
+| Startup / shutdown | Info once; Critical if startup fails | Version, environment, effective settings (non-secret), dependencies checked, shutdown or failure reason |
+| Health checks | Nothing; log only on state change | Previous state -> new state |
+| Helpers, mappers, pure logic | Nothing inside; the caller logs the result when it affects the flow (a calculated amount, a chosen branch) | |
 
 ## Required attributes
 Most of these should come from the logging infrastructure and scopes, not be added manually per call:
@@ -41,25 +45,25 @@ Most of these should come from the logging infrastructure and scopes, not be add
 
 ## Cross-cutting rules
 1. correlationId is injected automatically via logging scope / middleware and propagated across services. Do not add it manually to each call.
-2. An error is logged once, at the boundary (global exception handler or consumer). Inner layers, including outbound calls, throw or wrap without logging.
+2. An error is logged once, at the boundary (global exception handler or consumer). Inner layers, including outbound calls, throw or wrap without logging. When they wrap or throw, they add context to the exception (operation, entity IDs, key inputs), so the single Error line can be used to reconstruct the failure.
 3. No log-then-throw in the same place.
-4. In loops: one summary line (count, successes, failures), not a line per iteration.
+4. Log the key input values and the result of every step, not just that the step ran ("order 123 status Open -> Closed, 3 lines", not "closing order").
 5. Structured logging only (key=value / JSON) with constant message templates, not string concatenation.
-6. Production default level is Info.
+6. Production default level is Info; do not rely on Debug for anything needed to reconstruct an incident.
 7. A failure in the logging pipeline must never crash the request.
-8. If tracing (e.g. OpenTelemetry) already measures outbound call duration, do not add a duplicate Debug log for it.
+8. If tracing (e.g. OpenTelemetry) already records an outbound call with the same details, do not add a duplicate log for it.
 
 ## Level guide
 - **Critical:** the service cannot run (startup failure, critical dependency unavailable).
 - **Error:** the current operation failed and needs attention.
 - **Warn:** abnormal event the system recovered from, threshold exceeded.
-- **Info:** significant normal event at a boundary or in the business, including expected failures and successful authentication.
-- **Debug:** diagnostic detail, off in production.
+- **Info:** the path of the operation: inputs, steps, branches, results, changes, including expected failures. This is where reconstruction detail lives.
+- **Debug:** extra diagnostics that are not needed to reconstruct what happened, off in production.
 
 ## Before adding a log line
-- Is this a boundary, or a business event? If not, it probably does not need a log.
-- Would someone act on this during an incident or investigation? If not, demote to Debug or remove.
-- Is the same event already logged in another layer? If so, remove it.
+- Does the log help reconstruct what happened (input, branch, result, change, failure)? If yes, log it at Info.
+- Is the same event already logged in another layer? If so, remove the duplicate.
+- Is it a line per trivial statement or per iteration of a loop with no outcome? If so, replace it with a summary.
 
 ## Parallel agents
 Split the logging work across as many parallel agents as possible (launch them in the same message).
