@@ -85,5 +85,11 @@ Handle with care (pseudonymize or minimize): file paths, internal hostnames and 
 - Is the same event already logged in another layer? If so, remove it.
 - Does it contain anything from the exclusion list or raw untrusted input? If so, mask, truncate, or remove.
 
+## Parallel agents
+Split the logging work across as many parallel agents as possible (launch them in the same message).
+- Each agent works on a single file only, when possible.
+- When a change cannot be limited to one file, give that agent one separate, self-contained process (for example one flow or one endpoint end to end), so that no two agents edit the same file.
+- Tell each agent exactly which file or process it owns, and that it must not touch anything else.
+
 ## Files rule
 If possible, do not create new files: add log statements inside the existing code files and use the existing logger. Do not create helper or wrapper files for logging unless there is no other way.

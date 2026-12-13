@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-13: microservices-logging-placement: added a "Parallel agents" section (split the work across as many parallel agents as possible; one file per agent, or a separate process when one file is not possible).
+
 
 - 2026-12-06: Added the mandatory agent-orchestration skill (main session only orchestrates; every step is a separate subagent; independent agents run in parallel waves; fresh verifier per change) and section 5 in user/CLAUDE.md that requires it for every task.
 
