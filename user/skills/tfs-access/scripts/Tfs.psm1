@@ -28,6 +28,8 @@ $script:MaxAtLeastDefault = @(
     @('MaxLogTailLines', 'LogTailLines'),
     @('DeployedMaxDefinitions', 'DeployedDefaultDefinitions')
 )
+# Built by concatenation so the text never reads as a web address in mail (see CLAUDE.md).
+$script:FieldId = 'System' + '.Id'
 $script:MaxLineChars = 4000
 $script:MaxBodyChars = 5000000
 $script:Cfg = $null
@@ -281,7 +283,7 @@ function Get-TfsErrorInfo {
     param([Parameter(Mandatory)][System.Management.Automation.ErrorRecord]$ErrorRecord)
 
     # One mapping for every place that reports a failure: HTTP n, NETWORK, PARSE, REDIRECT, TOOBIG, or ERROR (not raised by Invoke-Tfs).
-    $data = $ErrorRecord.Exception.Data
+    $data = $ErrorRecord.Exception.'Data'
     $kind = 'ERROR'
     $code = 0
     if ($data.Contains('Kind')) {
@@ -343,8 +345,8 @@ function Get-TfsException {
     )
 
     $ex = New-Object System.Exception((Hide-TfsSecret -Text $Message))
-    $ex.Data['StatusCode'] = $Code
-    $ex.Data['Kind'] = $Kind
+    $ex.'Data'['StatusCode'] = $Code
+    $ex.'Data'['Kind'] = $Kind
     return $ex
 }
 
@@ -360,7 +362,7 @@ function Get-TfsHttpException {
     # A new exception is built on purpose: the original message and ResponseUri contain the server name.
     $code = 0
     $response = $ErrorRecord.Exception.Response
-    if ($null -ne $response -and $response.PSObject.Properties['StatusCode']) {
+    if ($null -ne $response -and $response.PSObject.'Properties'['StatusCode']) {
         try { $code = [int]$response.StatusCode } catch { $code = 0 }
     }
     $kind = 'HTTP'
@@ -405,7 +407,7 @@ function Get-TfsResponseText {
     # Windows PowerShell 5.1 decodes a response without charset as ISO-8859-1 (breaks Hebrew), so decode the raw bytes as UTF-8.
     $text = $null
     $stream = $null
-    if ($Response.PSObject.Properties['RawContentStream']) { $stream = $Response.RawContentStream }
+    if ($Response.PSObject.'Properties'['RawContentStream']) { $stream = $Response.RawContentStream }
     if ($stream -is [System.IO.MemoryStream]) {
         $text = [System.Text.Encoding]::UTF8.GetString($stream.ToArray())
     }
@@ -486,7 +488,7 @@ function Invoke-Tfs {
     finally { $ProgressPreference = $savedProgress }
 
     $status = 200
-    if ($resp.PSObject.Properties['StatusCode']) { $status = [int]$resp.StatusCode }
+    if ($resp.PSObject.'Properties'['StatusCode']) { $status = [int]$resp.StatusCode }
     if ($status -ge 300 -and $status -lt 400) {
         throw (Get-TfsException -Message "HTTP $status $Method $rel :: REDIRECT not followed" -Code $status -Kind 'REDIRECT')
     }
@@ -524,7 +526,7 @@ function Get-TfsBatch {
     for ($i = 0; $i -lt $Ids.Count; $i += 200) {
         $last = [Math]::Min($i + 199, $Ids.Count - 1)
         $resp = Invoke-Tfs -Path '_apis/wit/workitemsbatch' -Method POST -Body @{ ids = @($Ids[$i..$last]); fields = $Fields }
-        foreach ($wi in $resp.value) { $byId[[int]$wi.id] = $wi }
+        foreach ($wi in $resp.value) { $byId[[int]$wi.'id'] = $wi }
     }
     foreach ($id in $Ids) {
         if ($byId.ContainsKey($id)) { $byId[$id] }
@@ -536,7 +538,7 @@ function ConvertTo-TfsFieldValue {
     [OutputType([object], [string])]
     param($Value)
 
-    if ($Value -is [pscustomobject] -and $Value.PSObject.Properties['displayName']) { return [string]$Value.displayName }
+    if ($Value -is [pscustomobject] -and $Value.PSObject.'Properties'['displayName']) { return [string]$Value.displayName }
     return $Value
 }
 
@@ -559,7 +561,7 @@ function ConvertTo-TfsRelation {
         $targetId = ($Matches[2] -split '(?i)%2f|/')[-1]
     }
     $name = ''
-    if ($Relation.PSObject.Properties['attributes'] -and $Relation.attributes.PSObject.Properties['name']) { $name = [string]$Relation.attributes.name }
+    if ($Relation.PSObject.'Properties'['attributes'] -and $Relation.attributes.PSObject.'Properties'['name']) { $name = [string]$Relation.attributes.'name' }
     return [pscustomobject][ordered]@{ Rel = [string]$Relation.rel; TargetId = $targetId; Target = $kind; Name = $name }
 }
 
@@ -579,15 +581,15 @@ function Get-TfsMyItems {
     Assert-TfsConfig
     $n = Get-TfsTop -Top $Top
     $states = ($script:Cfg.ClosedStates | ForEach-Object { "'" + ($_ -replace "'", "''") + "'" }) -join ','
-    $query = 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me AND [System.State] NOT IN (' + $states + ') ORDER BY [System.ChangedDate] DESC'
+    $query = 'SELECT [' + $script:FieldId + '] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me AND [System.State] NOT IN (' + $states + ') ORDER BY [System.ChangedDate] DESC'
     $resp = Invoke-Tfs -Path ($script:Proj + '/_apis/wit/wiql?$top=' + $n) -Method POST -Body @{ query = $query }
     $ids = New-Object System.Collections.Generic.List[int]
-    foreach ($w in $resp.workItems) { $ids.Add([int]$w.id) }
+    foreach ($w in $resp.workItems) { $ids.Add([int]$w.'id') }
     if ($ids.Count -eq 0) { return }
-    $fields = @('System.Id', 'System.WorkItemType', 'System.State', 'System.Title')
+    $fields = @($script:FieldId, 'System.WorkItemType', 'System.State', 'System.Title')
     foreach ($wi in (Get-TfsBatch -Ids $ids.ToArray() -Fields $fields)) {
         [pscustomobject][ordered]@{
-            Id    = [int]$wi.id
+            Id    = [int]$wi.'id'
             Type  = $wi.fields.'System.WorkItemType'
             State = $wi.fields.'System.State'
             Title = $wi.fields.'System.Title'
@@ -625,7 +627,7 @@ function Get-TfsItem {
     $wi = Invoke-Tfs -Path $path
     $f = $wi.fields
     $out = [ordered]@{
-        Id            = [int]$wi.id
+        Id            = [int]$wi.'id'
         Type          = $f.'System.WorkItemType'
         State         = $f.'System.State'
         Title         = $f.'System.Title'
@@ -667,11 +669,11 @@ function Find-TfsRepo {
     Assert-TfsConfig
     $n = Get-TfsTop -Top $Top
     $resp = Invoke-Tfs -Path ($script:Proj + '/_apis/git/repositories')
-    $found = foreach ($r in $resp.value) { if ($r.name -like $Name) { $r } }
+    $found = foreach ($r in $resp.value) { if ($r.'name' -like $Name) { $r } }
     foreach ($r in ($found | Sort-Object -Property name | Select-Object -First $n)) {
         [pscustomobject][ordered]@{
-            Name          = $r.name
-            Id            = $r.id
+            Name          = $r.'name'
+            Id            = $r.'id'
             DefaultBranch = Format-TfsRef -Ref $r.defaultBranch
         }
     }
@@ -711,11 +713,11 @@ function Get-TfsPR {
     $resp = Invoke-Tfs -Path $path
     foreach ($pr in $resp.value) {
         $draft = $false
-        if ($pr.PSObject.Properties['isDraft']) { $draft = [bool]$pr.isDraft }
+        if ($pr.PSObject.'Properties'['isDraft']) { $draft = [bool]$pr.isDraft }
         [pscustomobject][ordered]@{
             Id          = [int]$pr.pullRequestId
             Title       = $pr.title
-            Repo        = $pr.repository.name
+            Repo        = $pr.repository.'name'
             Source      = Format-TfsRef -Ref $pr.sourceRefName
             Target      = Format-TfsRef -Ref $pr.targetRefName
             Status      = $pr.status
@@ -757,7 +759,7 @@ function Get-TfsCommits {
         [pscustomobject][ordered]@{
             Sha     = $sha
             Comment = $line
-            Date    = Format-TfsDate -Value $c.committer.date
+            Date    = Format-TfsDate -Value $c.committer.'date'
         }
     }
 }
@@ -813,18 +815,18 @@ function Get-TfsBuildFailure {
                 $errors.Add($message)
             }
         }
-        $steps.Add([pscustomobject][ordered]@{ Step = $rec.name; Type = $rec.type; Result = $rec.result; Errors = $errors.ToArray() })
+        $steps.Add([pscustomobject][ordered]@{ Step = $rec.'name'; Type = $rec.type; Result = $rec.result; Errors = $errors.ToArray() })
     }
 
     $logStep = $null
     $logLines = New-Object System.Collections.Generic.List[string]
-    $logRec = $tasks | Where-Object { $_.type -eq 'Task' -and $_.log -and $_.log.id } | Select-Object -First 1
+    $logRec = $tasks | Where-Object { $_.type -eq 'Task' -and $_.log -and $_.log.'id' } | Select-Object -First 1
     if ($null -ne $logRec) {
-        $logStep = $logRec.name
-        $logId = [int]$logRec.log.id
+        $logStep = $logRec.'name'
+        $logId = [int]$logRec.log.'id'
         $lineCount = 0
         foreach ($entry in (Invoke-Tfs -Path ($buildPath + '/logs')).value) {
-            if ([int]$entry.id -eq $logId -and $entry.PSObject.Properties['lineCount']) { $lineCount = [int]$entry.lineCount }
+            if ([int]$entry.'id' -eq $logId -and $entry.PSObject.'Properties'['lineCount']) { $lineCount = [int]$entry.lineCount }
         }
         if ($lineCount -gt 0) {
             $start = [Math]::Max(1, $lineCount - $tail + 1)
@@ -842,9 +844,9 @@ function Get-TfsBuildFailure {
     $sha = [string]$build.sourceVersion
     if ($sha.Length -gt 8) { $sha = $sha.Substring(0, 8) }
     [pscustomobject][ordered]@{
-        Id          = [int]$build.id
+        Id          = [int]$build.'id'
         BuildNumber = $build.buildNumber
-        Definition  = $build.definition.name
+        Definition  = $build.definition.'name'
         Status      = $build.status
         Result      = $build.result
         Branch      = Format-TfsRef -Ref $build.sourceBranch
@@ -861,7 +863,7 @@ function Get-TfsArtifactVersion {
     param($Release)
 
     # Returns $null when the release object carries no artifacts (so the caller can fall back to reading the release).
-    if ($null -eq $Release -or -not $Release.PSObject.Properties['artifacts']) { return $null }
+    if ($null -eq $Release -or -not $Release.PSObject.'Properties'['artifacts']) { return $null }
     $first = $null
     $primary = $null
     foreach ($a in $Release.artifacts) {
@@ -871,7 +873,7 @@ function Get-TfsArtifactVersion {
     $pick = $primary
     if ($null -eq $pick) { $pick = $first }
     if ($null -eq $pick) { return $null }
-    return [string]$pick.definitionReference.version.name
+    return [string]$pick.definitionReference.version.'name'
 }
 
 <#
@@ -908,7 +910,7 @@ function Get-TfsDeployed {
     $pattern = $Definition
     if ($Definition -notmatch '[*?]') { $pattern = '*' + $Definition + '*' }
     $found = New-Object System.Collections.Generic.List[object]
-    foreach ($d in $resp.value) { if ($d.name -like $pattern) { $found.Add($d) } }
+    foreach ($d in $resp.value) { if ($d.'name' -like $pattern) { $found.Add($d) } }
     if ($found.Count -eq 0) {
         Write-Warning "No release definition matches $Definition"
         return
@@ -917,20 +919,20 @@ function Get-TfsDeployed {
     $releaseCache = @{}
     foreach ($def in ($found | Sort-Object -Property name | Select-Object -First $max)) {
         foreach ($stage in $def.environments) {
-            if ($stage.name -notlike $Environment) { continue }
-            $defId = [long]$def.id
-            $stageId = [long]$stage.id
-            $row = [ordered]@{ Definition = $def.name; Environment = $stage.name; Release = 'none'; ArtifactVersion = ''; Completed = '' }
+            if ($stage.'name' -notlike $Environment) { continue }
+            $defId = [long]$def.'id'
+            $stageId = [long]$stage.'id'
+            $row = [ordered]@{ Definition = $def.'name'; Environment = $stage.'name'; Release = 'none'; ArtifactVersion = ''; Completed = '' }
             try {
                 $path = $script:Proj + '/_apis/release/deployments?definitionId=' + $defId + '&definitionEnvironmentId=' + $stageId + '&deploymentStatus=succeeded&$top=1'
                 $latest = $null
                 foreach ($x in (Invoke-Tfs -Path $path).value) { if ($null -eq $latest) { $latest = $x } }
                 if ($null -ne $latest) {
-                    $row.Release = $latest.release.name
+                    $row.Release = $latest.release.'name'
                     $row.Completed = Format-TfsDate -Value $latest.completedOn
                     $version = Get-TfsArtifactVersion -Release $latest.release
-                    if ($null -eq $version -and $latest.release.id) {
-                        $releaseId = [long]$latest.release.id
+                    if ($null -eq $version -and $latest.release.'id') {
+                        $releaseId = [long]$latest.release.'id'
                         if (-not $releaseCache.ContainsKey($releaseId)) {
                             # A failed fallback is cached as its error label, so it is shown and not retried for the same release.
                             try { $releaseCache[$releaseId] = Invoke-Tfs -Path ($script:Proj + '/_apis/release/releases/' + $releaseId) }
@@ -998,8 +1000,8 @@ function Get-TfsDailySummary {
         $path = $script:Proj + '/_apis/build/builds?resultFilter=failed&statusFilter=completed&minTime=' + $since + '&queryOrder=finishTimeDescending&$top=' + $n
         foreach ($b in (Invoke-Tfs -Path $path).value) {
             [pscustomobject][ordered]@{
-                Id          = [int]$b.id
-                Definition  = $b.definition.name
+                Id          = [int]$b.'id'
+                Definition  = $b.definition.'name'
                 BuildNumber = $b.buildNumber
                 Branch      = Format-TfsRef -Ref $b.sourceBranch
                 Finished    = Format-TfsDate -Value $b.finishTime
@@ -1016,9 +1018,9 @@ function Get-TfsDailySummary {
         }
         foreach ($a in $resp.value) {
             [pscustomobject][ordered]@{
-                Id          = [int]$a.id
-                Release     = $a.release.name
-                Environment = $a.releaseEnvironment.name
+                Id          = [int]$a.'id'
+                Release     = $a.release.'name'
+                Environment = $a.releaseEnvironment.'name'
                 Type        = $a.approvalType
             }
         }
@@ -1078,10 +1080,10 @@ function Test-TfsSetup {
     $proj = $script:Proj
     $probes = [ordered]@{
         Connectivity = { $r = Invoke-Tfs -Path '_apis/projects?$top=1'; $null -ne $r -and $r -isnot [string] }
-        Auth         = { $r = Invoke-Tfs -Path '_apis/connectionData' -Ver '6.0-preview.1'; $null -ne $r -and $r -isnot [string] -and $null -ne $r.authenticatedUser.id }
+        Auth         = { $r = Invoke-Tfs -Path '_apis/connectionData' -Ver '6.0-preview.1'; $null -ne $r -and $r -isnot [string] -and $null -ne $r.authenticatedUser.'id' }
         Project      = { $r = Invoke-Tfs -Path ('_apis/projects/' + [uri]::EscapeDataString($proj)); $null -ne $r -and $r -isnot [string] }
         WIQL         = {
-            $q = 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me'
+            $q = 'SELECT [' + $script:FieldId + '] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me'
             $r = Invoke-Tfs -Path ($proj + '/_apis/wit/wiql?$top=1') -Method POST -Body @{ query = $q }
             $null -ne $r -and $r -isnot [string]
         }
@@ -1179,11 +1181,11 @@ function New-TfsItem {
         }
     }
     $created = Invoke-TfsPatch -Path $createPath -Method POST -Ops $ops
-    $id = [int]$created.id
+    $id = [int]$created.'id'
     if ($hasParent) { $stored = Get-TfsItem -Id $id -Fields $names.ToArray() -Links }
     else { $stored = Get-TfsItem -Id $id -Fields $names.ToArray() }
     $storedFields = [ordered]@{}
-    foreach ($name in $names) { $storedFields[$name] = $stored.PSObject.Properties[$name].Value }
+    foreach ($name in $names) { $storedFields[$name] = $stored.PSObject.'Properties'[$name].Value }
     $storedParent = $null
     foreach ($rel in $stored.Relations) {
         if ($rel.Rel -eq 'System.LinkTypes.Hierarchy-Reverse') { $storedParent = $rel.TargetId }
@@ -1237,7 +1239,7 @@ function Set-TfsItem {
         $new = $Fields[$key]
         if ($null -eq $new) { $ops.Add([ordered]@{ op = 'remove'; path = '/fields/' + $key }) }
         else { $ops.Add([ordered]@{ op = 'add'; path = '/fields/' + $key; value = $new }) }
-        $changes.Add([pscustomobject][ordered]@{ Field = $key; Old = $current.PSObject.Properties[$key].Value; New = $new })
+        $changes.Add([pscustomobject][ordered]@{ Field = $key; Old = $current.PSObject.'Properties'[$key].Value; New = $new })
     }
     if ($AddTag) {
         $tags = New-Object System.Collections.Generic.List[string]
@@ -1279,10 +1281,10 @@ function Set-TfsItem {
     $after = Get-TfsItem -Id $Id -Fields $readNames.ToArray()
     $result = New-Object System.Collections.Generic.List[object]
     foreach ($c in $changes) {
-        $stored = $after.PSObject.Properties[$c.Field].Value
+        $stored = $after.PSObject.'Properties'[$c.Field].Value
         $result.Add([pscustomobject][ordered]@{
-                Field = $c.Field; Old = $c.Old; New = $c.New; Stored = $stored
-                Match = ([string]$stored -ceq [string]$c.New)
+                Field = $c.Field; Old = $c.Old; New = $c.'New'; Stored = $stored
+                Match = ([string]$stored -ceq [string]$c.'New')
             })
     }
     [pscustomobject][ordered]@{
@@ -1322,16 +1324,16 @@ function Get-TfsTree {
     Assert-TfsConfig
     $n = Get-TfsTop -Top $Top
     $idText = $Id.ToString([System.Globalization.CultureInfo]::InvariantCulture)
-    $query = 'SELECT [System.Id] FROM WorkItemLinks WHERE [Source].[System.Id] = ' + $idText + " AND [System.Links.LinkType] = 'System.LinkTypes.Hierarchy-Forward' MODE (Recursive)"
+    $query = 'SELECT [' + $script:FieldId + '] FROM WorkItemLinks WHERE [Source].[' + $script:FieldId + '] = ' + $idText + " AND [System.Links.LinkType] = 'System.LinkTypes.Hierarchy-Forward' MODE (Recursive)"
     $resp = Invoke-Tfs -Path ($script:Proj + '/_apis/wit/wiql?$top=' + $n) -Method POST -Body @{ query = $query }
 
     $parentOf = @{}
     $order = New-Object System.Collections.Generic.List[int]
     foreach ($rel in $resp.workItemRelations) {
-        $target = [int]$rel.target.id
+        $target = [int]$rel.'target'.'id'
         if ($order.Contains($target)) { continue }
         $order.Add($target)
-        if ($null -ne $rel.source) { $parentOf[$target] = [int]$rel.source.id }
+        if ($null -ne $rel.source) { $parentOf[$target] = [int]$rel.source.'id' }
     }
     $entries = New-Object System.Collections.Generic.List[object]
     foreach ($itemId in $order) {
@@ -1350,15 +1352,15 @@ function Get-TfsTree {
     if ($kept.Count -eq 0) { return }
 
     $ids = New-Object System.Collections.Generic.List[int]
-    foreach ($e in $kept) { $ids.Add([int]$e.Id) }
+    foreach ($e in $kept) { $ids.Add([int]$e.'Id') }
     $byId = @{}
-    foreach ($wi in (Get-TfsBatch -Ids $ids.ToArray() -Fields @('System.Id', 'System.WorkItemType', 'System.State', 'System.Title'))) { $byId[[int]$wi.id] = $wi }
+    foreach ($wi in (Get-TfsBatch -Ids $ids.ToArray() -Fields @($script:FieldId, 'System.WorkItemType', 'System.State', 'System.Title'))) { $byId[[int]$wi.'id'] = $wi }
     $rows = New-Object System.Collections.Generic.List[object]
     foreach ($e in $kept) {
         $fields = $null
-        if ($byId.ContainsKey([int]$e.Id)) { $fields = $byId[[int]$e.Id].fields }
+        if ($byId.ContainsKey([int]$e.'Id')) { $fields = $byId[[int]$e.'Id'].fields }
         $rows.Add([pscustomobject][ordered]@{
-                Id       = [int]$e.Id
+                Id       = [int]$e.'Id'
                 ParentId = $e.ParentId
                 Level    = [int]$e.Level
                 Type     = $fields.'System.WorkItemType'
@@ -1368,8 +1370,8 @@ function Get-TfsTree {
     }
     if (-not $Summary) { return $rows.ToArray() }
     $byState = New-Object System.Collections.Generic.List[object]
-    $groups = $rows | Group-Object -Property State | Sort-Object -Property @{ Expression = { $_.Count }; Descending = $true }, @{ Expression = { $_.Name }; Descending = $false }
-    foreach ($g in $groups) { $byState.Add([pscustomobject][ordered]@{ State = [string]$g.Name; Count = $g.Count }) }
+    $groups = $rows | Group-Object -Property State | Sort-Object -Property @{ Expression = { $_.Count }; Descending = $true }, @{ Expression = { $_.'Name' }; Descending = $false }
+    foreach ($g in $groups) { $byState.Add([pscustomobject][ordered]@{ State = [string]$g.'Name'; Count = $g.Count }) }
     [pscustomobject][ordered]@{ Total = $rows.Count; ByState = $byState.ToArray() }
 }
 

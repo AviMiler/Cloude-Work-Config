@@ -20,7 +20,7 @@ $script:MaxPathChars = 259
 function Get-CodeProj {
     [CmdletBinding()]
     [OutputType([string])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see DECISIONS.md); this is the one place Code.psm1 reads it.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see the DECISIONS file); this is the one place Code.psm1 reads it.')]
     param()
 
     if (-not $global:Proj) { throw 'The TFS project is not set: check ~\.claude\tfs-config.psd1 (run Test-TfsSetup).' }
@@ -107,23 +107,23 @@ function Resolve-CodeRepo {
     param([Parameter(Mandatory)][string]$Repo)
 
     $all = @((Invoke-Tfs -Path ((Get-CodeProj) + '/_apis/git/repositories')).value)
-    $hit = @($all | Where-Object { $_.name -eq $Repo -or $_.id -eq $Repo })
+    $hit = @($all | Where-Object { $_.'name' -eq $Repo -or $_.'id' -eq $Repo })
     if ($hit.Count -eq 0) {
         # Not exact: a unique partial match is taken; several are listed so the agent can ask the user.
-        $hit = @($all | Where-Object { $_.name -like "*$Repo*" } | Sort-Object -Property name)
+        $hit = @($all | Where-Object { $_.'name' -like "*$Repo*" } | Sort-Object -Property name)
         if ($hit.Count -ne 1) {
             $words = @($Repo -split '[^A-Za-z0-9]+' | Where-Object { $_.Length -ge 3 })
-            $close = @($all | Where-Object { $n = $_.name; @($words | Where-Object { $n -like "*$_*" }).Count -gt 0 } | Sort-Object -Property name)
+            $close = @($all | Where-Object { $n = $_.'name'; @($words | Where-Object { $n -like "*$_*" }).Count -gt 0 } | Sort-Object -Property name)
             if ($hit.Count -gt 1) { $close = $hit }
-            $names = ($close | Select-Object -First 15 | ForEach-Object { $_.name }) -join ', '
+            $names = ($close | Select-Object -First 15 | ForEach-Object { $_.'name' }) -join ', '
             if (-not $names) { $names = '(none; use Find-TfsRepo -Name ''*part*'')' }
             throw "Repo '$Repo' not found as one exact name. Candidates: $names"
         }
     }
     $r = $hit[0]
-    if ($r.PSObject.Properties['isDisabled'] -and $r.isDisabled) { throw "Repo '$($r.name)' is disabled on the server." }
-    if (-not $r.defaultBranch) { throw "Repo '$($r.name)' is empty (no branches)." }
-    return [pscustomobject]@{ Name = $r.name; Id = $r.id; DefaultBranch = ($r.defaultBranch -replace '^refs/heads/', '') }
+    if ($r.PSObject.'Properties'['isDisabled'] -and $r.isDisabled) { throw "Repo '$($r.'name')' is disabled on the server." }
+    if (-not $r.defaultBranch) { throw "Repo '$($r.'name')' is empty (no branches)." }
+    return [pscustomobject]@{ Name = $r.'name'; Id = $r.'id'; DefaultBranch = ($r.defaultBranch -replace '^refs/heads/', '') }
 }
 
 function Get-CodeBranchCommit {
@@ -132,9 +132,9 @@ function Get-CodeBranchCommit {
     param([Parameter(Mandatory)][string]$RepoId, [Parameter(Mandatory)][string]$Branch)
 
     $refs = @((Invoke-Tfs -Path ((Get-CodeProj) + "/_apis/git/repositories/$RepoId/refs?filter=" + [uri]::EscapeDataString('heads/' + $Branch))).value)
-    $ref = @($refs | Where-Object { $_.name -eq ('refs/heads/' + $Branch) })
+    $ref = @($refs | Where-Object { $_.'name' -eq ('refs/heads/' + $Branch) })
     if ($ref.Count -eq 0) {
-        $near = ($refs | Select-Object -First 10 | ForEach-Object { $_.name -replace '^refs/heads/', '' }) -join ', '
+        $near = ($refs | Select-Object -First 10 | ForEach-Object { $_.'name' -replace '^refs/heads/', '' }) -join ', '
         if (-not $near) { $near = '(none)' }
         throw "Branch '$Branch' not found. Branches starting with it: $near"
     }
@@ -154,7 +154,7 @@ function Expand-CodeZip {
     $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
     try {
         foreach ($entry in $archive.Entries) {
-            if (-not $entry.Name) { continue }
+            if (-not $entry.'Name') { continue }
             $dest = [IO.Path]::GetFullPath((Join-Path $root ($entry.FullName -replace '/', [IO.Path]::DirectorySeparatorChar)))
             # Never write outside the target (a crafted entry such as ..\x).
             if (-not $dest.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { $skipped.Add($entry.FullName); continue }
@@ -225,24 +225,24 @@ function Sync-CodeRepo {
     $r = Resolve-CodeRepo -Repo $Repo
     if (-not $Branch) { $Branch = $r.DefaultBranch }
     $Branch = $Branch -replace '^refs/heads/', ''
-    $commit = Get-CodeBranchCommit -RepoId $r.Id -Branch $Branch
+    $commit = Get-CodeBranchCommit -RepoId $r.'Id' -Branch $Branch
 
-    $dir = Get-CodeSnapshotDir -Repo $r.Name -Branch $Branch -Path $Path
+    $dir = Get-CodeSnapshotDir -Repo $r.'Name' -Branch $Branch -Path $Path
     $src = Join-Path $dir 'src'
     $null = New-Item -ItemType Directory -Path $dir -Force
     $lock = Lock-CodeSnapshot -Dir $dir
-    if (-not $lock) { throw "Another download of this snapshot is running ($($r.Name) $Branch $Path). Try again in a minute." }
+    if (-not $lock) { throw "Another download of this snapshot is running ($($r.'Name') $Branch $Path). Try again in a minute." }
     try {
         $meta = Read-CodeMeta -Dir $dir
         $status = 'UpToDate'
         $skipped = @()
         if ($Force -or -not $meta -or $meta.Commit -ne $commit -or -not (Test-Path -LiteralPath $src)) {
-            $zip = Join-Path $dir 'download.zip'
-            $new = Join-Path $dir 'src.new'
+            $zip = Join-Path $dir 'download.zip.tmp'
+            $new = Join-Path $dir 'src_new'
             foreach ($old in @($zip, $new)) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
             $q = 'path=' + [uri]::EscapeDataString($Path) + '&versionDescriptor.versionType=commit&versionDescriptor.version=' + $commit + '&recursionLevel=Full&download=true&$format=zip'
             try {
-                $null = Invoke-Tfs -Path ((Get-CodeProj) + "/_apis/git/repositories/$($r.Id)/items?" + $q) -OutFile $zip -TimeoutSec $script:ZipTimeoutSec
+                $null = Invoke-Tfs -Path ((Get-CodeProj) + "/_apis/git/repositories/$($r.'Id')/items?" + $q) -OutFile $zip -TimeoutSec $script:ZipTimeoutSec
                 $x = Expand-CodeZip -Zip $zip -Target $new
             }
             catch {
@@ -256,7 +256,7 @@ function Sync-CodeRepo {
             Rename-Item -LiteralPath $new -NewName 'src'
             $skipped = @($x.Skipped)
             $meta = @{
-                Repo = $r.Name; RepoId = $r.Id; Branch = $Branch; Path = $Path; Commit = $commit; RepoPrefix = (Get-CodeZipPrefix -Dir $src -Path $Path)
+                Repo = $r.'Name'; RepoId = $r.'Id'; Branch = $Branch; Path = $Path; Commit = $commit; RepoPrefix = (Get-CodeZipPrefix -Dir $src -Path $Path)
                 Files = [string]$x.Files; Skipped = [string]$skipped.Count; SyncedUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
             }
             Write-CodeMeta -Dir $dir -Meta $meta
@@ -266,7 +266,7 @@ function Sync-CodeRepo {
     finally { $lock.Dispose() }
 
     [pscustomobject][ordered]@{
-        Repo      = $r.Name
+        Repo      = $r.'Name'
         Branch    = $Branch
         Path      = $Path
         Commit    = $commit.Substring(0, [math]::Min(8, $commit.Length))
@@ -340,7 +340,7 @@ Path of the file inside the snapshot: relative to LocalPath, or the full local p
 function Get-CodeLink {
     [CmdletBinding()]
     [OutputType([string])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the collection URL as $global:Base on purpose (see DECISIONS.md).')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the collection URL as $global:Base on purpose (see the DECISIONS file).')]
     param(
         [Parameter(Mandatory)][string]$Repo,
         [Parameter(Mandatory)][string]$File,

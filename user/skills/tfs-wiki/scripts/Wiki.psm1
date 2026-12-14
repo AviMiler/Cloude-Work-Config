@@ -189,9 +189,9 @@ function Get-WikiLocal {
         $all = @(Get-ChildItem -LiteralPath $root -Directory | ForEach-Object { Read-WikiMeta -Dir $_.FullName } | Where-Object { $_ })
     }
     if (-not $Wiki) { return $all }
-    $hit = @($all | Where-Object { $_.Name -eq $Wiki -or $_.WikiId -eq $Wiki })
+    $hit = @($all | Where-Object { $_.'Name' -eq $Wiki -or $_.WikiId -eq $Wiki })
     if ($hit.Count -eq 0) {
-        $names = (@($all | ForEach-Object { $_.Name }) -join ', ')
+        $names = (@($all | ForEach-Object { $_.'Name' }) -join ', ')
         if (-not $names) { $names = 'none' }
         throw "No local index for wiki '$Wiki'. Indexed wikis: $names. Build one with Update-WikiIndex -Wiki <name>."
     }
@@ -315,16 +315,16 @@ function Find-WikiRow {
     # Returns @{ Row = <row> } or @{ Candidates = <pages> }.
     $p = $Page.Trim()
     if (-not $p.StartsWith('/')) { $p = '/' + $p }
-    $exact = @($Rows | Where-Object { $_.Page -eq $p -or $_.GitPath -eq $Page })
+    $exact = @($Rows | Where-Object { $_.'Page' -eq $p -or $_.GitPath -eq $Page })
     if ($exact.Count -ge 1) { return @{ Row = $exact[0] } }
     $n = ConvertTo-WikiNorm $Page
     $last = ConvertTo-WikiNorm (($Page.Trim('/') -split '/')[-1])
     $byTitle = @($Rows | Where-Object { (ConvertTo-WikiNorm $_.Title) -eq $last })
     if ($byTitle.Count -eq 1) { return @{ Row = $byTitle[0] } }
-    if ($byTitle.Count -gt 1) { return @{ Candidates = @($byTitle | ForEach-Object { $_.Page } | Select-Object -First 15) } }
-    $contains = @($Rows | Where-Object { (ConvertTo-WikiNorm $_.Page).Contains($n) })
+    if ($byTitle.Count -gt 1) { return @{ Candidates = @($byTitle | ForEach-Object { $_.'Page' } | Select-Object -First 15) } }
+    $contains = @($Rows | Where-Object { (ConvertTo-WikiNorm $_.'Page').Contains($n) })
     if ($contains.Count -eq 1) { return @{ Row = $contains[0] } }
-    return @{ Candidates = @($contains | ForEach-Object { $_.Page } | Select-Object -First 15) }
+    return @{ Candidates = @($contains | ForEach-Object { $_.'Page' } | Select-Object -First 15) }
 }
 
 #endregion Storage
@@ -334,7 +334,7 @@ function Find-WikiRow {
 function Get-WikiProj {
     [CmdletBinding()]
     [OutputType([string])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see DECISIONS.md); this is the one place Wiki.psm1 reads it.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see the DECISIONS file); this is the one place Wiki.psm1 reads it.')]
     param()
 
     if (-not $global:Proj) { throw 'The TFS project is not set: check ~\.claude\tfs-config.psd1 (run Test-TfsSetup).' }
@@ -368,12 +368,12 @@ function Resolve-WikiLive {
     $all = @(Get-Wiki)
     if ($all.Count -eq 0) { throw 'The project has no wiki' }
     if ($Wiki) {
-        $hit = @($all | Where-Object { $_.Name -eq $Wiki -or $_.Id -eq $Wiki })
+        $hit = @($all | Where-Object { $_.'Name' -eq $Wiki -or $_.'Id' -eq $Wiki })
         if ($hit.Count -eq 1) { return $hit[0] }
-        throw "Wiki '$Wiki' not found. Wikis: $((@($all | ForEach-Object { $_.Name }) -join ', '))"
+        throw "Wiki '$Wiki' not found. Wikis: $((@($all | ForEach-Object { $_.'Name' }) -join ', '))"
     }
     if ($all.Count -eq 1) { return $all[0] }
-    throw "Several wikis, pass -Wiki <name>: $((@($all | ForEach-Object { $_.Name }) -join ', '))"
+    throw "Several wikis, pass -Wiki <name>: $((@($all | ForEach-Object { $_.'Name' }) -join ', '))"
 }
 
 function Get-WikiBlobText {
@@ -421,12 +421,12 @@ function Update-WikiIndex {
     param([string]$Wiki, [int]$MaxPages = 400, [int]$MaxSeconds = 240, [switch]$Full)
 
     $w = Resolve-WikiLive -Wiki $Wiki
-    $dir = Join-Path (Get-WikiIndexRoot) $w.Id
+    $dir = Join-Path (Get-WikiIndexRoot) $w.'Id'
     $contentDir = Join-Path $dir 'content'
     if (-not (Test-Path -LiteralPath $contentDir)) { New-Item -ItemType Directory -Path $contentDir -Force | Out-Null }
     $lock = Lock-WikiIndex -Dir $dir
     if (-not $lock) {
-        return [pscustomobject]@{ Wiki = $w.Name; Pages = $null; Downloaded = 0; Pending = $null; Failed = 0; RemovedFiles = 0; Seconds = 0; FirstError = ''; Message = 'Another update of this index is running (maybe by another user). Search works on the current index; try again in a few minutes.' }
+        return [pscustomobject]@{ Wiki = $w.'Name'; Pages = $null; Downloaded = 0; Pending = $null; Failed = 0; RemovedFiles = 0; Seconds = 0; FirstError = ''; Message = 'Another update of this index is running (maybe by another user). Search works on the current index; try again in a few minutes.' }
     }
     try { return (Update-WikiIndexLocked -Wiki $w -Dir $dir -ContentDir $contentDir -MaxPages $MaxPages -MaxSeconds $MaxSeconds -Full:$Full) }
     finally { $lock.Dispose() }
@@ -478,7 +478,7 @@ function Update-WikiIndexLocked {
             try {
                 $md = Get-WikiBlobText -RepoId $w.RepoId -ObjectId $it.objectId -GitPath $it.path -VersionQuery $verQ
                 [IO.File]::WriteAllText((Join-Path $contentDir ($it.objectId + '.md')), $md, $script:Utf8)
-                $rows.Add((ConvertTo-WikiRow -Page $t.Page -GitPath $it.path -ObjectId $it.objectId -ContentId $it.objectId -Markdown $md))
+                $rows.Add((ConvertTo-WikiRow -Page $t.'Page' -GitPath $it.path -ObjectId $it.objectId -ContentId $it.objectId -Markdown $md))
                 $fetched++
                 $done = $true
             }
@@ -492,11 +492,11 @@ function Update-WikiIndexLocked {
                 # Keep the older text searchable until the new version is downloaded.
                 $keep = $t.Prev
                 $keep.ObjectId = $it.objectId
-                $keep.Page = $t.Page
+                $keep.'Page' = $t.'Page'
                 $rows.Add($keep)
             }
             else {
-                $rows.Add((ConvertTo-WikiRow -Page $t.Page -GitPath $it.path -ObjectId $it.objectId -ContentId '' -Markdown ''))
+                $rows.Add((ConvertTo-WikiRow -Page $t.'Page' -GitPath $it.path -ObjectId $it.objectId -ContentId '' -Markdown ''))
             }
         }
     }
@@ -511,21 +511,21 @@ function Update-WikiIndexLocked {
     # Compact the catalog: keep the latest entry of pages whose stored text still exists.
     $cat = Read-WikiCatalog -Dir $dir
     if ($cat.Count -gt 0) {
-        $keepLines = foreach ($e in $cat.Values) { if ($used.ContainsKey($e.ObjectId)) { (@($e.ObjectId, $e.Page, $e.Summary, $e.Keywords) | ForEach-Object { ConvertTo-WikiCell $_ }) -join "`t" } }
+        $keepLines = foreach ($e in $cat.Values) { if ($used.ContainsKey($e.ObjectId)) { (@($e.ObjectId, $e.'Page', $e.Summary, $e.Keywords) | ForEach-Object { ConvertTo-WikiCell $_ }) -join "`t" } }
         $catFile = Join-Path $dir 'catalog.tsv'
         [IO.File]::WriteAllLines($catFile + '.tmp', [string[]]@($keepLines), $script:Utf8)
         Move-WikiFile -Source ($catFile + '.tmp') -Destination $catFile
     }
     $pending = @($rows | Where-Object { $_.ContentId -ne $_.ObjectId }).Count
     $meta = @{
-        WikiId = $w.Id; Name = $w.Name; Type = $w.Type; RepoId = $w.RepoId; Version = $w.Version; MappedPath = $scope
+        WikiId = $w.'Id'; Name = $w.'Name'; Type = $w.Type; RepoId = $w.RepoId; Version = $w.Version; MappedPath = $scope
         CommitId = $commitId; Updated = [DateTime]::UtcNow.ToString('o'); Pages = $rows.Count; Pending = $pending
     }
     Write-WikiMeta -Dir $dir -Meta $meta
     $msg = 'Index is complete.'
     if ($pending -gt 0) { $msg = "Run Update-WikiIndex again: $pending pages are not downloaded yet." }
     return [pscustomobject]@{
-        Wiki = $w.Name; Pages = $rows.Count; Downloaded = $fetched; Pending = $pending; Failed = $failed
+        Wiki = $w.'Name'; Pages = $rows.Count; Downloaded = $fetched; Pending = $pending; Failed = $failed
         RemovedFiles = $removedFiles; Seconds = [int]$clock.Elapsed.TotalSeconds; FirstError = $firstError; Message = $msg
     }
 }
@@ -559,7 +559,7 @@ function Get-WikiIndexInfo {
             catch { $changed = 'unknown: ' + $_.Exception.Message }
         }
         [pscustomobject]@{
-            Wiki = $m.Name; Pages = $rows.Count; Pending = @($rows | Where-Object { $_.ContentId -ne $_.ObjectId }).Count
+            Wiki = $m.'Name'; Pages = $rows.Count; Pending = @($rows | Where-Object { $_.ContentId -ne $_.ObjectId }).Count
             Catalog = $withCat; AgeDays = $age; ServerChanged = $changed; IndexFolder = $m.Dir
         }
     }
@@ -598,19 +598,19 @@ function Resolve-WikiPage {
         $f = Find-WikiRow -Rows @(Read-WikiRows -Dir $m.Dir) -Page $Page
         if ($f.Row) {
             return @{
-                Page = $f.'Row'.'Page'; WikiName = $m.Name; WikiId = $m.WikiId; RepoId = $m.RepoId; Version = $m.Version; MappedPath = $m.MappedPath
+                Page = $f.'Row'.'Page'; WikiName = $m.'Name'; WikiId = $m.WikiId; RepoId = $m.RepoId; Version = $m.Version; MappedPath = $m.MappedPath
                 LocalText = (Get-WikiContent -Dir $m.Dir -ContentId $f.Row.ContentId); Dir = $m.Dir
             }
         }
-        foreach ($c in @($f.Candidates)) { if ($c) { $cands.Add($m.Name + ': ' + $c) } }
+        foreach ($c in @($f.Candidates)) { if ($c) { $cands.Add($m.'Name' + ': ' + $c) } }
     }
     if ($cands.Count -gt 0) { return @{ Message = "Several pages match '$Page'. Pick one and call again with its full path:`n" + ($cands -join "`n") } }
     $w = Resolve-WikiLive -Wiki $Wiki
     $p = $Page.Trim()
     if (-not $p.StartsWith('/')) { $p = '/' + $p }
     $dir = $null
-    try { $dir = Join-Path (Get-WikiIndexRoot) $w.Id } catch { Write-Verbose 'no index folder' }
-    return @{ Page = $p; WikiName = $w.Name; WikiId = $w.Id; RepoId = $w.RepoId; Version = $w.Version; MappedPath = $w.MappedPath; LocalText = $null; Dir = $dir }
+    try { $dir = Join-Path (Get-WikiIndexRoot) $w.'Id' } catch { Write-Verbose 'no index folder' }
+    return @{ Page = $p; WikiName = $w.'Name'; WikiId = $w.'Id'; RepoId = $w.RepoId; Version = $w.Version; MappedPath = $w.MappedPath; LocalText = $null; Dir = $dir }
 }
 
 function Get-WikiLivePage {
@@ -685,9 +685,9 @@ function Search-Wiki {
     foreach ($m in $locals) {
         if ($m.Updated) {
             $age = ([DateTime]::UtcNow - [DateTime]::Parse($m.Updated).ToUniversalTime()).TotalDays
-            if ($age -gt $script:MaxAgeDays) { Write-Warning ("Index of wiki '{0}' is {1:N0} days old: run Update-WikiIndex -Wiki '{0}' (incremental)." -f $m.Name, $age) }
+            if ($age -gt $script:MaxAgeDays) { Write-Warning ("Index of wiki '{0}' is {1:N0} days old: run Update-WikiIndex -Wiki '{0}' (incremental)." -f $m.'Name', $age) }
         }
-        if ([int]$m.Pending -gt 0) { Write-Warning "Wiki '$($m.Name)': $($m.Pending) pages are indexed by title only (run Update-WikiIndex again)." }
+        if ([int]$m.Pending -gt 0) { Write-Warning "Wiki '$($m.'Name')': $($m.Pending) pages are indexed by title only (run Update-WikiIndex again)." }
         $cat = Read-WikiCatalog -Dir $m.Dir
         foreach ($r in @(Read-WikiRows -Dir $m.Dir)) {
             if ($Under -and -not $r.Page.StartsWith($Under, [StringComparison]::OrdinalIgnoreCase)) { continue }
@@ -712,7 +712,7 @@ function Search-Wiki {
                 $all = ($found -eq $q.Patterns.Count)
                 if ($all) { $score += 20 }
                 if ($q.Terms.Count -gt 1 -and ($r.NBody.Contains($q.Phrase) -or $r.NTitle.Contains($q.Phrase))) { $score += 15 }
-                $key = $m.WikiId + '|' + $r.Page
+                $key = $m.WikiId + '|' + $r.'Page'
                 $prev = $results[$key]
                 if (-not $prev -or ($all -and -not $prev.All) -or ($all -eq $prev.All -and $score -gt $prev.Score)) {
                     $results[$key] = @{ Score = $score; All = $all; Found = $found; Total = $q.Patterns.Count; Query = $q; Row = $r; Meta = $m; Cat = $entry }
@@ -728,11 +728,11 @@ function Search-Wiki {
     $multi = ($locals.Count -gt 1)
     foreach ($x in ($pick | Select-Object -First $Top)) {
         $summary = ''
-        if ($x.Cat) { $summary = $x.Cat.Summary }
+        if ($x.'Cat') { $summary = $x.Cat.Summary }
         $md = Get-WikiContent -Dir $x.Meta.Dir -ContentId $x.Row.ContentId
-        $o = [ordered]@{ Score = $x.Score; Match = "$($x.Found)/$($x.Total)" }
-        if ($multi) { $o.Wiki = $x.'Meta'.'Name' }
-        $o.Page = $x.'Row'.'Page'
+        $o = [ordered]@{ Score = $x.Score; Match = "$($x.Found)/$($x.'Total')" }
+        if ($multi) { $o.'Wiki' = $x.'Meta'.'Name' }
+        $o.'Page' = $x.'Row'.'Page'
         $o.Summary = $summary
         $o.Snippet = Get-WikiSnippet -Markdown $md -Patterns $x.Query.Patterns
         if ($Query.Count -gt 1) { $o.Query = $x.Query.Text }
@@ -753,7 +753,7 @@ function Get-WikiPage {
 
     $found = Resolve-WikiPage -Page $Page -Wiki $Wiki
     if ($found.Message) { return $found.Message }
-    $pagePath = $found.Page
+    $pagePath = $found.'Page'
     $wikiName = $found.WikiName
     $md = $null
     $source = 'server'
@@ -820,15 +820,15 @@ function Get-WikiTree {
     $paths = New-Object System.Collections.Generic.List[string]
     $locals = @()
     if (-not $Live) { $locals = @(Get-WikiLocal -Wiki $Wiki) }
-    if ($locals.Count -gt 1 -and -not $Wiki) { throw "Several wikis are indexed, pass -Wiki <name>: $((@($locals | ForEach-Object { $_.Name }) -join ', '))" }
+    if ($locals.Count -gt 1 -and -not $Wiki) { throw "Several wikis are indexed, pass -Wiki <name>: $((@($locals | ForEach-Object { $_.'Name' }) -join ', '))" }
     if ($locals.Count -eq 1) {
-        foreach ($r in @(Read-WikiRows -Dir $locals[0].Dir)) { $paths.Add($r.Page) }
+        foreach ($r in @(Read-WikiRows -Dir $locals[0].Dir)) { $paths.Add($r.'Page') }
     }
     else {
         $w = Resolve-WikiLive -Wiki $Wiki
         $u = $Under
         if (-not $u.StartsWith('/')) { $u = '/' + $u }
-        $root = Invoke-Tfs "$(Get-WikiProj)/_apis/wiki/wikis/$($w.Id)/pages?path=$([uri]::EscapeDataString($u))&recursionLevel=Full"
+        $root = Invoke-Tfs "$(Get-WikiProj)/_apis/wiki/wikis/$($w.'Id')/pages?path=$([uri]::EscapeDataString($u))&recursionLevel=Full"
         $stack = New-Object System.Collections.Stack
         $stack.Push($root)
         while ($stack.Count -gt 0) {
@@ -911,7 +911,7 @@ function ConvertFrom-WikiOfficeFile {
         $n = 0
         foreach ($e in $parts) {
             $n++
-            $reader = New-Object IO.StreamReader($e.Open(), $script:Utf8)
+            $reader = New-Object IO.StreamReader($e.'Open'(), $script:Utf8)
             try { $xml = $reader.ReadToEnd() } finally { $reader.Dispose() }
             $t = [regex]::Replace($xml, '<w:tab/>', "`t")
             $t = [regex]::Replace($t, '</w:p>|</a:p>|</si>|<w:br/>|<a:br/>', "`n")
@@ -935,7 +935,7 @@ function Clear-WikiStaleDownload {
     $limit = [DateTime]::UtcNow.AddHours(-$OlderThanHours)
     $n = 0
     foreach ($d in @(Get-ChildItem -LiteralPath $DownloadDir -Directory | Where-Object { $_.LastWriteTimeUtc -lt $limit })) {
-        if ($PSCmdlet.ShouldProcess($d.Name, 'remove old download')) {
+        if ($PSCmdlet.ShouldProcess($d.'Name', 'remove old download')) {
             Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction SilentlyContinue
             $n++
         }
@@ -956,15 +956,15 @@ function Get-WikiAttachment {
 
     $found = Resolve-WikiPage -Page $Page -Wiki $Wiki
     if ($found.Message) { return $found.Message }
-    $links = @(Get-WikiAttachmentLink (Get-WikiLivePage -WikiId $found.WikiId -Page $found.Page))
-    if ($links.Count -eq 0) { return "Page $($found.Page) links to no attachments." }
+    $links = @(Get-WikiAttachmentLink (Get-WikiLivePage -WikiId $found.WikiId -Page $found.'Page'))
+    if ($links.Count -eq 0) { return "Page $($found.'Page') links to no attachments." }
     if (-not $Name) { return $links }
-    $hit = @($links | Where-Object { $_.Name -eq $Name })
-    if ($hit.Count -eq 0) { $hit = @($links | Where-Object { $_.Name -like "*$Name*" }) }
+    $hit = @($links | Where-Object { $_.'Name' -eq $Name })
+    if ($hit.Count -eq 0) { $hit = @($links | Where-Object { $_.'Name' -like "*$Name*" }) }
     if ($hit.Count -ne 1) {
         $what = 'No attachment'
         if ($hit.Count -gt 1) { $what = 'Several attachments' }
-        return "$what of $($found.Page) match '$Name'. Attachments: " + (@($links | ForEach-Object { $_.Name }) -join ' | ')
+        return "$what of $($found.'Page') match '$Name'. Attachments: " + (@($links | ForEach-Object { $_.'Name' }) -join ' | ')
     }
     $a = $hit[0]
 
@@ -974,7 +974,7 @@ function Get-WikiAttachment {
     $null = Clear-WikiStaleDownload -DownloadDir $downloads
     $folder = Join-Path $downloads ([guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $folder -Force | Out-Null
-    $file = Join-Path $folder ($a.Name -replace '[\\/:*?"<>|]', '_')
+    $file = Join-Path $folder ($a.'Name' -replace '[\\/:*?"<>|]', '_')
 
     $mapped = '/'
     if ($found.MappedPath) { $mapped = $found.MappedPath }
@@ -994,7 +994,7 @@ function Get-WikiAttachment {
         try { $text = ConvertFrom-WikiOfficeFile -Path $file -Type $a.Type }
         catch { $text = $null; Write-Verbose ('cannot read the office file: ' + $_.Exception.Message) }
     }
-    $result = [ordered]@{ Name = $a.Name; Type = $a.Type; Bytes = $size; Page = $found.Page; Chars = $null; Text = $null; Path = $null; Note = '' }
+    $result = [ordered]@{ Name = $a.'Name'; Type = $a.Type; Bytes = $size; Page = $found.'Page'; Chars = $null; Text = $null; Path = $null; Note = '' }
     if ($null -ne $text) {
         Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
         $result.Chars = $text.Length
@@ -1065,12 +1065,12 @@ function Get-WikiCatalogTodo {
     $rows = @(Read-WikiRows -Dir $m.Dir | Where-Object { $_.ContentId -and -not $cat.ContainsKey($_.ContentId) } | Sort-Object Page)
     if ($Under) { $rows = @($rows | Where-Object { $_.Page.StartsWith($Under, [StringComparison]::OrdinalIgnoreCase) }) }
     $mine = @(for ($i = 0; $i -lt $rows.Count; $i++) { if (($i % $Of) -eq ($Part - 1)) { $rows[$i] } })
-    if ($Count) { return [pscustomobject]@{ Wiki = $m.Name; Todo = $mine.Count; TodoAllParts = $rows.Count } }
+    if ($Count) { return [pscustomobject]@{ Wiki = $m.'Name'; Todo = $mine.Count; TodoAllParts = $rows.Count } }
     foreach ($r in ($mine | Select-Object -First $Top)) {
         $plain = [regex]::Replace((ConvertTo-WikiPlain (Get-WikiContent -Dir $m.Dir -ContentId $r.ContentId)), '\s+', ' ').Trim()
         $len = $plain.Length
         if ($plain.Length -gt $MaxChars) { $plain = $plain.Substring(0, $MaxChars) + ' [...]' }
-        [pscustomobject]@{ Page = $r.Page; Chars = $len; Headings = $r.Headings; Text = $plain }
+        [pscustomobject]@{ Page = $r.'Page'; Chars = $len; Headings = $r.Headings; Text = $plain }
     }
 }
 
@@ -1092,13 +1092,13 @@ function Set-WikiCatalog {
     }
     $rows = @(Read-WikiRows -Dir $m.Dir)
     $byPage = @{}
-    foreach ($r in $rows) { $byPage[$r.Page] = $r }
+    foreach ($r in $rows) { $byPage[$r.'Page'] = $r }
     $lines = New-Object System.Collections.Generic.List[string]
     $missing = New-Object System.Collections.Generic.List[string]
     foreach ($e in $Entries) {
-        $r = $byPage[[string]$e.Page]
-        if (-not $r -or -not $r.ContentId) { $missing.Add([string]$e.Page); continue }
-        $lines.Add(((@($r.ContentId, $r.Page, [string]$e.Summary, [string]$e.Keywords) | ForEach-Object { ConvertTo-WikiCell $_ }) -join "`t"))
+        $r = $byPage[[string]$e.'Page']
+        if (-not $r -or -not $r.ContentId) { $missing.Add([string]$e.'Page'); continue }
+        $lines.Add(((@($r.ContentId, $r.'Page', [string]$e.Summary, [string]$e.Keywords) | ForEach-Object { ConvertTo-WikiCell $_ }) -join "`t"))
     }
     if ($lines.Count -gt 0 -and $PSCmdlet.ShouldProcess('catalog.tsv', "add $($lines.Count) entries")) {
         Add-WikiCatalogLine -File (Join-Path $m.Dir 'catalog.tsv') -Lines $lines.ToArray()

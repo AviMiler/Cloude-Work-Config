@@ -9,14 +9,14 @@ function Get-SqlConnectionString {
     )
     if (-not (Test-Path -LiteralPath $Path)) { throw "Settings file not found: $Path. Do NOT create it: search the project subfolders, then ask the user for the path or the connection string" }
     $json = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-    $entries = @($json.ConnectionStrings.PSObject.Properties)
+    $entries = @($json.ConnectionStrings.PSObject.'Properties')
     if ($entries.Count -eq 0) { throw "No ConnectionStrings section in $Path" }
     if (-not $Name) {
-        if ($entries.Count -gt 1) { throw "Several entries, pass -Name: $($entries.Name -join ', ')" }
+        if ($entries.Count -gt 1) { throw "Several entries, pass -Name: $($entries.'Name' -join ', ')" }
         return [string]$entries[0].Value
     }
-    $hit = $entries | Where-Object { $_.Name -eq $Name }
-    if (-not $hit) { throw "Entry '$Name' not found. Entries: $($entries.Name -join ', ')" }
+    $hit = $entries | Where-Object { $_.'Name' -eq $Name }
+    if (-not $hit) { throw "Entry '$Name' not found. Entries: $($entries.'Name' -join ', ')" }
     return [string]$hit.Value
 }
 
@@ -34,7 +34,7 @@ function Invoke-SqlRead {
     }
     $conn = New-Object System.Data.SqlClient.SqlConnection $ConnectionString
     try {
-        $conn.Open()
+        $conn.'Open'()
         $tran = $conn.BeginTransaction()
         $cmd = $conn.CreateCommand()
         $cmd.Transaction = $tran
@@ -56,34 +56,34 @@ function Invoke-SqlRead {
 function Get-SqlTable {
     param([Parameter(Mandatory)][string]$ConnectionString, [string]$Like = '%')
     Invoke-SqlRead -ConnectionString $ConnectionString -Parameters @{ like = $Like } -Top 200 -Sql @'
-SELECT s.name AS [Schema], t.name AS [Table]
+SELECT s.[name] AS [Schema], t.[name] AS [Table]
 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
-WHERE t.name LIKE @like
-ORDER BY s.name, t.name
+WHERE t.[name] LIKE @like
+ORDER BY s.[name], t.[name]
 '@
 }
 
 function Get-SqlColumn {
     param([Parameter(Mandatory)][string]$ConnectionString, [Parameter(Mandatory)][string]$Table)
     Invoke-SqlRead -ConnectionString $ConnectionString -Parameters @{ t = $Table } -Top 200 -Sql @'
-SELECT s.name AS [Schema], o.name AS [Table], c.name AS [Column], ty.name AS [Type],
+SELECT s.[name] AS [Schema], o.[name] AS [Table], c.[name] AS [Column], ty.[name] AS [Type],
        c.max_length AS MaxLength, c.is_nullable AS Nullable
 FROM sys.columns c
 JOIN sys.objects o ON o.object_id = c.object_id AND o.type IN ('U','V')
 JOIN sys.schemas s ON s.schema_id = o.schema_id
 JOIN sys.types ty ON ty.user_type_id = c.user_type_id
-WHERE o.name = @t
-ORDER BY o.name, c.column_id
+WHERE o.[name] = @t
+ORDER BY o.[name], c.column_id
 '@
 }
 
 function Get-SqlProc {
     param([Parameter(Mandatory)][string]$ConnectionString, [string]$Like = '%')
     Invoke-SqlRead -ConnectionString $ConnectionString -Parameters @{ like = $Like } -Top 200 -Sql @'
-SELECT s.name AS [Schema], p.name AS [Procedure]
+SELECT s.[name] AS [Schema], p.[name] AS [Procedure]
 FROM sys.procedures p JOIN sys.schemas s ON s.schema_id = p.schema_id
-WHERE p.name LIKE @like
-ORDER BY s.name, p.name
+WHERE p.[name] LIKE @like
+ORDER BY s.[name], p.[name]
 '@
 }
 

@@ -179,3 +179,14 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - `Get-TfsSetting` returns built-in defaults while the server part of the config is invalid, so a local setting (index folder) still works; it throws the config error only for `CollectionUrl` / `Project`.
 - Messages name the file only as `~\.claude\tfs-config.psd1` (or "the file named in CLAUDE_TFS_CONFIG"), never the real folder (same rule as before).
 - `CLAUDE_TFS_CONFIG`, `CLAUDE_WIKI_INDEX` and `CLAUDE_CODE_CACHE` stay as overrides for tests only; users set folders in the config file.
+
+## All shipped scripts: no domain-like text (2026-12-14)
+
+**Why:** Gmail turns `<word>.<real top-level domain>` into links in mailed scripts (it broke Wiki.psm1; Code.psm1 had the same pattern). Rule in CLAUDE.md.
+
+**Done:** scanned every `.ps1`/`.psm1`/`.psd1` under `user/` against the full IANA top-level-domain list (stricter than the short list in CLAUDE.md, because Gmail's exact rule is unknown) and fixed every hit outside comments:
+- Member names quoted (`$r.'name'`, `$x.PSObject.'Properties'`, `$conn.'Open'()`), in Tfs, Code, Wiki, Sql and send-mail.
+- WIQL/field name `System.Id` built once as `$script:FieldId = 'System' + '.Id'` in Tfs.psm1.
+- SQL in Sql.psm1: `s.[name]` instead of `s.name` (same T-SQL).
+- Code.psm1 files: `download.zip.tmp` and `src_new` (were `download.zip`, `src.new`).
+- `DECISIONS.md` in attribute text reworded to "the DECISIONS file".

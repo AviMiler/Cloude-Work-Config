@@ -92,7 +92,7 @@ Describe 'Sync-CodeRepo' {
         $script:LastZipPath | Should -Match 'versionDescriptor.version=aaaaaaaa11111111'
         $script:LastZipPath | Should -Match 'path=%2F&'
         $script:LastTimeout | Should -BeGreaterThan 100
-        Test-Path -LiteralPath (Join-Path (Split-Path $s.LocalPath -Parent) 'download.zip') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path (Split-Path $s.LocalPath -Parent) 'download.zip.tmp') | Should -BeFalse
     }
     It 'does not download again while the head commit is the same' {
         $null = Sync-CodeRepo -Repo 'Billing.Api'

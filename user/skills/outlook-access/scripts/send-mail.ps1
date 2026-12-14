@@ -15,7 +15,7 @@ if (-not $Subject -or -not $Body) {
 try {
     $outlook = New-Object -ComObject Outlook.Application
     $mail = $outlook.CreateItem(0)
-    $mail.To = $To
+    $mail.'To' = $To
     $mail.Subject = $Subject
     $mail.Body = $Body
     foreach ($file in $Attachments) {
