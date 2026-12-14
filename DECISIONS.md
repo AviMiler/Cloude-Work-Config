@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-14: Wiki.psm1: quoted member names where Gmail makes links
+
+**Decision:** `$w.'name'`, `$w.'id'`, `$x.'wiki'.'name'`, `$x.'Meta'.'Name'`, `$x.'Row'.'Page'`, `$f.'Row'.'Page'` are written with quoted member names.
+
+**Why:** the file reaches the work machine as mail text, and Gmail turned these (they end in a real top-level domain: .name, .id, .page) into google.com/url links, which broke the module on line 329. Quoted names are the same PowerShell and are not seen as domains.
+
 ## 2026-12-14: tfs-access and tfs-wiki wrapper: ExecutionPolicy Bypass
 
 **Decision:** the Git Bash wrapper in tfs-access and tfs-wiki adds `-ExecutionPolicy Bypass` and `$ProgressPreference = 'SilentlyContinue'`, as sql-access already does. `Unblock-File` stays as the fallback advice.

@@ -326,7 +326,7 @@ function Get-Wiki {
         if ($v.Count -gt 0 -and $v[0].version) { $ver = $v[0].version }
         $mapped = '/'
         if ($w.mappedPath) { $mapped = $w.mappedPath }
-        [pscustomobject]@{ Name = $w.name; Id = $w.id; Type = $w.type; RepoId = $w.repositoryId; Version = $ver; MappedPath = $mapped }
+        [pscustomobject]@{ Name = $w.'name'; Id = $w.'id'; Type = $w.type; RepoId = $w.repositoryId; Version = $ver; MappedPath = $mapped }
     }
 }
 
@@ -531,7 +531,7 @@ function Search-WikiLive {
     $r = Invoke-Tfs "$(Get-WikiProj)/_apis/search/wikisearchresults" -Method POST -Body $body -Ver '6.0-preview.1'
     foreach ($x in @($r.results)) {
         $hits = @($x.hits | ForEach-Object { $_.highlights } | ForEach-Object { [Net.WebUtility]::HtmlDecode(($_ -replace '<[^>]+>', '')) } | Select-Object -First 2) -join ' ... '
-        [pscustomobject]@{ Wiki = $x.wiki.name; Page = (ConvertTo-WikiPagePath -GitPath ([string]$x.path)); Snippet = $hits }
+        [pscustomobject]@{ Wiki = $x.'wiki'.'name'; Page = (ConvertTo-WikiPagePath -GitPath ([string]$x.path)); Snippet = $hits }
     }
 }
 
@@ -648,8 +648,8 @@ function Search-Wiki {
         if ($x.Cat) { $summary = $x.Cat.Summary }
         $md = Get-WikiContent -Dir $x.Meta.Dir -ContentId $x.Row.ContentId
         $o = [ordered]@{ Score = $x.Score; Match = "$($x.Found)/$($x.Total)" }
-        if ($multi) { $o.Wiki = $x.Meta.Name }
-        $o.Page = $x.Row.Page
+        if ($multi) { $o.Wiki = $x.'Meta'.'Name' }
+        $o.Page = $x.'Row'.'Page'
         $o.Summary = $summary
         $o.Snippet = Get-WikiSnippet -Markdown $md -Patterns $x.Query.Patterns
         if ($Query.Count -gt 1) { $o.Query = $x.Query.Text }
@@ -679,7 +679,7 @@ function Get-WikiPage {
             foreach ($m in $locals) {
                 $f = Find-WikiRow -Rows @(Read-WikiRows -Dir $m.Dir) -Page $Page
                 if ($f.Row) {
-                    $pagePath = $f.Row.Page
+                    $pagePath = $f.'Row'.'Page'
                     $wikiName = $m.Name
                     $md = Get-WikiContent -Dir $m.Dir -ContentId $f.Row.ContentId
                     if ($null -eq $md) { $Live = $true; $Wiki = $m.Name }

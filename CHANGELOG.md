@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-14: Wiki.psm1: member names that look like web domains are quoted, so mailing the file as text does not turn them into links.
+
 - 2026-12-14: tfs-access and tfs-wiki wrapper: `-ExecutionPolicy Bypass` and silent progress (import failed with "running scripts is disabled" on the work machine).
 
 - 2026-12-14: Added tfs-wiki (search and read the Hebrew TFS wiki from a local index: prefixes, final letters, endings, niqqud, several phrasings per call, read by section) and tfs-wiki-index (incremental build/refresh from the wiki git repo, optional per-page catalog written by parallel agents). Module Wiki.psm1, 31 Pester tests; unverified on the real server.
