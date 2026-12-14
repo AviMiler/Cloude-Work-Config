@@ -19,3 +19,11 @@ Applies to every skill, reference and instruction written in this repo (the work
 - When the user says "שלח לשבס" (or "למייל"): send the requested file(s) with the Gmail connector (`mcp__Gmail__send_message`) to that address.
 - Format: every file renamed to a `.txt` extension (e.g. `SKILL.md` -> `SKILL.txt`), all packed in one `.zip`, attached to the mail (build the zip in the scratchpad, attach by `sha256:<hash>:<path>`). The body says in Hebrew how to restore the original names and where to install.
 - TFS skills (`tfs-access`, `tfs-wiki`, `tfs-wiki-index`, `tfs-code-search`): the real settings live in ONE shared file, `%USERPROFILE%\.claude\tfs-config.psd1`, outside the skill folders, so replacing skill files never touches it. Never send a file named `tfs-config.psd1`; send only `tfs-config.template.psd1` when the template changed, and say it is a template (not to be copied over the real file). Until the user confirms the move, every such mail must say in Hebrew, at the top of the body: if `%USERPROFILE%\.claude\skills\tfs-access\scripts\tfs-config.psd1` still exists, move it once to `%USERPROFILE%\.claude\tfs-config.psd1` (copy it aside before replacing the skill folder, just in case).
+
+## Scripts that travel by mail: nothing that looks like a web address
+Files reach the work machine as mail text, and Gmail turns anything that looks like a domain into a link, which breaks the code (it broke `Wiki.psm1`, and `Code.psm1` repeated the mistake).
+- Applies to every script in this repo (`.ps1`, `.psm1`, `.psd1`, and code blocks in `SKILL.md` / references).
+- A domain-like word is `<word>.<real top-level domain>`, e.g. `.name`, `.id`, `.page`, `.zip`, `.new`, `.app`, `.dev`, `.io`, `.md`, `.sh`, `.to`, `.is`, `.in`, `.me`, `.co`, `.info`, `.net`, `.com`, `.org`. When unsure, treat it as a domain.
+- Member access: quote the member name: `$r.'name'`, `$r.'id'`, `$x.'wiki'.'name'` (same PowerShell, not seen as a domain).
+- File and folder names the script creates or reads: never end them in a top-level domain: `download.zip.tmp` or `download_zip`, not `download.zip`; `src_new`, not `src.new`. `.txt`, `.tsv`, `.lock`, `.json`, `.psm1` are fine.
+- Before finishing any change to a script, grep it for `\w\.(name|id|page|zip|new|app|dev|io|md|sh|to|is|in|me|co|info|net|com|org)\b` outside comments and fix every hit.
