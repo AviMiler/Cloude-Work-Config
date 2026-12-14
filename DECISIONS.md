@@ -108,3 +108,10 @@ Short records of design decisions that are not obvious from the code. Newest fir
 ## big-work removed (2026-12-13)
 
 Removed at the user's request. Live references (README, spec WF6, agent-orchestration) were deleted; CHANGELOG history was kept. No other skill depended on it.
+
+## microservices-logging-placement: no log security, detailed Info logs, try/catch removal (2026-12-14)
+
+**Decisions (user's request):**
+- **No log security.** The skill does not handle security in logs: no OWASP security events, no "data to exclude" list, no injection, truncation or flooding rules. The user said none of it is needed, after being told that detailed logs raise the risk of sensitive data (passwords, tokens, personal IDs) reaching the logs.
+- **Detailed logs at Info.** The goal is reconstructing production incidents, not debugging. Debug is off in production and cannot be turned on after the fact, so all reconstruction detail is at Info. Cost: much larger log volume.
+- **try/catch may be removed** when it is not needed at its level (only logs and rethrows, or a higher boundary already does the same handling). The agent asks the user only when removal would change the response or behavior.
