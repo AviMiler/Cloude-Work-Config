@@ -56,7 +56,9 @@ PS
 
 ## 5. Answering
 - Answer in Hebrew, briefly, from the page text only. Do not fill gaps from memory; say what the wiki does not cover.
-- Always give the source: wiki page path (and section). The user opens it in TFS by that path.
+- Always end the answer with the sources: for every page used, its path (and section) and a clickable link. Build the links in the same command block as the last read (the module import sets `$Base` and `$Proj`; the wiki name comes from `Get-WikiIndexInfo` or `Get-Wiki`):
+  `$Base + '/' + [uri]::EscapeDataString($Proj) + '/_wiki/wikis/' + [uri]::EscapeDataString('<wiki name>') + '?pagePath=' + [uri]::EscapeDataString('<page path>')`
+  The user asked for these links, so they are the one place where the server name may appear in an answer (an exception to tfs-access rule 7).
 - Quote commands, paths, names and values exactly as written in the page.
 - If pages contradict each other, show both with their paths.
 - Reversed letters in the console are a display limit, not corruption (tfs-access "Hebrew content").
