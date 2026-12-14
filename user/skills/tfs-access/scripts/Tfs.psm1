@@ -368,6 +368,8 @@ Object (sent as compact JSON, UTF-8) or a string (sent unchanged).
 Return the response text without JSON parsing (logs, $format=text). Required for any non-JSON answer.
 .PARAMETER OutFile
 Save the response body to this file unchanged (binary downloads such as attachments) and return the file (FileInfo). Nothing is parsed or capped.
+.PARAMETER TimeoutSec
+Overrides the configured TimeoutSec for this call (for example a large zip download). 0 = the configured value.
 .EXAMPLE
 Invoke-Tfs '_apis/projects?`$top=2'
 #>
@@ -381,7 +383,8 @@ function Invoke-Tfs {
         [string]$Ver = '6.0',
         [string]$ContentType = 'application/json',
         [switch]$Raw,
-        [string]$OutFile
+        [string]$OutFile,
+        [int]$TimeoutSec = 0
     )
 
     Assert-TfsConfig
@@ -403,6 +406,7 @@ function Invoke-Tfs {
         $req.Body = [System.Text.Encoding]::UTF8.GetBytes($json)
         $req.ContentType = "$ContentType; charset=utf-8"
     }
+    if ($TimeoutSec -gt 0) { $req.TimeoutSec = $TimeoutSec }
     if ($OutFile) {
         # Binary download (for example a wiki attachment): the body goes straight to the file and is never parsed.
         $req.OutFile = $OutFile

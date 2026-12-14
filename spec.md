@@ -86,6 +86,19 @@ Added 2026-12-14. Location: `user/skills/tfs-wiki/` (`SKILL.md`, `scripts/Wiki.p
 ### Unverified until the user's smoke test at work (tfs-wiki)
 The git items listing of the hidden wiki repo with `versionDescriptor` `wikiMaster`; `blobs/{id}?$format=text` on this server; the page-path mapping for special characters; the Search extension endpoint; the attachment download path for project and code wikis and links written in other forms; the lock and file replace on the real shared drive; speed of a first build and of a search over the real page count on PowerShell 5.1; output formatting under Git Bash.
 
+## 6. tfs-code-search (CODE)
+Added 2026-12-14. Location: `user/skills/tfs-code-search/` (`SKILL.md`, `scripts/Code.psm1`). Tests: `tests/tfs-code-search/` (16 Pester tests with a mocked `Invoke-Tfs`, PSScriptAnalyzer with the tfs-access 5.1 settings; repo only).
+
+- CODE1 Input: a repo name (exact, id, or a unique part; otherwise an error listing candidates), a question, optionally a branch (default: the repo's default branch, exact name) and a folder (`-Path`). Read only toward TFS (tfs-access rules).
+- CODE2 Snapshot (SR5 exception, like WIKI2): `Sync-CodeRepo` reads the branch head commit (`refs?filter=heads/<b>`, exact match) and, only when it differs from the stored one (or `-Force`), downloads `items?path=<p>&versionDescriptor.versionType=commit&version=<sha>&recursionLevel=Full&download=true&$format=zip` through `Invoke-Tfs -OutFile -TimeoutSec 900`, extracts it with .NET into `src.new`, then replaces `src`. Folder: `%LOCALAPPDATA%\ClaudeCodeSearch\<repo>\<branch>[@<path>]\` (`CLAUDE_CODE_CACHE` overrides), with `meta.txt`. A failed download keeps the previous snapshot. The zip is deleted after extraction. Entries outside the target and paths over 259 characters are skipped and reported. One download per snapshot at a time (`sync.lock`).
+- CODE3 Search: done by the agent with Grep, Glob and Read on `LocalPath` (no search code in the module): question translated to code terms (English identifiers in several casings, routes, config keys, Hebrew only for strings and comments), several alternatives per Grep, follow definition and callers; parallel Explore agents (up to 5) for questions spanning several areas; stop after about 6 searches without a hit and ask.
+- CODE4 Answer: Hebrew, from code seen only; sources `relative/path:line`, branch and commit; TFS web links (`Get-CodeLink`, `_git/<repo>?path=&version=GB<branch>&line=`) only when the user wants to open them; secrets in config are named, never printed.
+- CODE5 `Get-CodeCache`, `Remove-CodeCache` (only inside the cache root). Code files ASCII-only after a UTF-8 BOM (SR10).
+- CODE6 `Invoke-Tfs` gained `-TimeoutSec` (0 = the configured value) for the long zip download.
+
+### Unverified until the user's smoke test at work (tfs-code-search)
+The folder/repo zip download (`$format=zip` with `versionType=commit`) on this server and its entry layout for a folder (`RepoPrefix` detection); download time and size limits on a large repo; extraction speed and long-path behavior on PowerShell 5.1; the web link form; the agent's Grep on the Windows path from Git Bash.
+
 ### Unverified until the user's smoke test at work (workflow tools, section 4)
 The Stop hook under real Git Bash: `~` expansion and `<(...)` process substitution in the settings command; `stop_hook_active` grep/sed parsing; `git status` path handling; real `dotnet`, `tsc` and `eslint` timing against the 300 s timeout; the exit-2 feedback reaching Claude; no endless Stop loop. 
 

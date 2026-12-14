@@ -58,7 +58,7 @@ Ready-made functions (output is small objects with only the needed fields; every
 | `Get-TfsBuildFailure -Id N [-TailLines]` | failed steps, error issues, masked log tail, branch, sha |
 | `Get-TfsDeployed -Definition X [-Environment] [-MaxDefinitions]` | latest succeeded deployment per environment: release, artifact version, time |
 | `Get-TfsDailySummary [-Top] [-Hours]` | counts first, then my items, failed builds (last 24h), pending approvals |
-| `Invoke-Tfs <path> [-Method] [-Body] [-Ver] [-ContentType] [-Raw]` | raw REST for everything else (see the reference files); always appends `api-version` |
+| `Invoke-Tfs <path> [-Method] [-Body] [-Ver] [-ContentType] [-Raw] [-OutFile] [-TimeoutSec]` | raw REST for everything else (see the reference files); always appends `api-version` |
 
 Notes:
 - The write functions are dry runs unless `-Commit` is given, but they cannot enforce approval: rule 2 and 3 in section 5 still apply. There are NO functions for deleting, queuing builds, releases, approvals, completing PRs or Library edits; use raw REST only after the extra confirmation in section 5.
@@ -148,6 +148,7 @@ Never conclude "no access" from a 400 or 404.
 | Variable groups, task groups, service endpoints, agent pools | `references/library-pools.md` |
 | Test plans, feeds/packages, wiki page writes | `references/tests-feeds-wiki.md` |
 | Search or read the wiki | the `tfs-wiki` skill (index: `tfs-wiki-index`) |
+| A question about the code in a repo (how / where something is done) | the `tfs-code-search` skill |
 | Ready-made multi-step workflows (including my items -> email, recipes.md 13) | `references/recipes.md` |
 | First-time probes: version, permissions, process template | `references/discovery.md` |
 | PowerShell pitfalls, paging, encoding, output | `references/powershell-notes.md` |

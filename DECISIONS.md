@@ -153,3 +153,17 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - **Alternative rejected:** dropping the page text from the index (search quality in Hebrew needs it).
 
 **Update (same day):** at the user's explicit request the default index root is `M:\ClaudeWikiIndex` in `Wiki.psm1` (an exception to the no-drive-letters rule); `CLAUDE_WIKI_INDEX` still overrides it, and no `setx` is needed. No silent fallback to `%LOCALAPPDATA%`: if M: is not connected the module says so, so nobody builds a private index by mistake.
+
+## tfs-code-search: local zip snapshot + the agent's own search (2026-12-14)
+
+**Question:** how to answer "how / where does repo X do Y" over TFS code.
+
+**Decision:** download the branch (or one folder) as a zip over REST (`items?...&$format=zip`, `Invoke-Tfs -OutFile`, Windows integrated auth) into `%LOCALAPPDATA%\ClaudeCodeSearch`, re-download only when the branch head commit changed, and let the agent search with Grep, Glob and Read (parallel Explore agents for big questions).
+
+**Why / alternatives rejected:**
+- TFS Code Search (Search extension): the wiki search endpoint already returns 404 here, so the extension is most likely not installed.
+- `git clone`: needs git credentials over HTTPS (integrated auth through Git Credential Manager is not verified on this machine) and keeps full history; the zip uses the same auth as every other call.
+- File-by-file REST reads: hundreds of calls for a real question; Grep on a local copy is one step and keeps file text out of the context.
+- Per-user local folder, not the shared M: drive: code changes often, each user reads their own branch, and Grep on a network drive is slow.
+
+**Consequences:** the snapshot is a file-creation exception to SR5 (like the wiki index), limited to the cache folder. `Invoke-Tfs` gained `-TimeoutSec` for the long download (900 s). Paths over 259 characters are skipped and reported (PowerShell 5.1). Unverified on the real server.
