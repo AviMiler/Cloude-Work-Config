@@ -14,7 +14,7 @@ Reconstruction test: from the Info logs alone, can someone tell what input arriv
 
 ## Scope (what this skill may change)
 Only three things, using the existing logging setup as it is:
-1. try/catch handling: add a missing one or fix an existing one, following the cross-cutting rules below. Never remove an existing try/catch, except one that only logs and rethrows. A catch that does anything else (returns a specific response, maps the error to a status code, cleans up, retries, converts the exception) is behavior, not logging: keep it and add the log inside it. If you think such a catch should go, ask the user first (AskUserQuestion).
+1. try/catch handling: add a missing one, fix an existing one, or remove one that is not needed at its level, following the cross-cutting rules below. A catch is not needed when it only logs and rethrows, or when a higher boundary (global exception handler, consumer) already does the same handling. Keep a catch that does something the higher boundary does not do (returns a specific response, maps the error to a status code, cleans up, retries, converts the exception), and add the log inside it. If removing a catch would change the response or the behavior, ask the user first (AskUserQuestion).
 2. Good log statements (placement, level, fields).
 3. Cleanup of existing logs (duplicates, wrong levels, log-then-throw, noise).
 
@@ -47,7 +47,7 @@ Most of these should come from the logging infrastructure and scopes, not be add
 1. correlationId is injected automatically via logging scope / middleware and propagated across services. Do not add it manually to each call.
 2. An error is logged once, at the boundary (global exception handler or consumer). Inner layers, including outbound calls, throw or wrap without logging. When they wrap or throw, they add context to the exception (operation, entity IDs, key inputs), so the single Error line can be used to reconstruct the failure.
 3. No log-then-throw in the same place.
-   A catch that handles the error itself (returns a response, maps it, does not rethrow) is the boundary for that error: log it there, once, with the context. Do not move that handling to a global handler and do not delete the catch.
+   A catch that handles the error itself (returns a response, maps it, does not rethrow) is the boundary for that error: log it there, once, with the context. Do not delete it unless a higher boundary already does the same handling.
 4. Log the key input values and the result of every step, not just that the step ran ("order 123 status Open -> Closed, 3 lines", not "closing order").
 5. Structured logging only (key=value / JSON) with constant message templates, not string concatenation.
 6. Production default level is Info; do not rely on Debug for anything needed to reconstruct an incident.

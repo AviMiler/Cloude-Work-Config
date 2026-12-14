@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-14: microservices-logging-placement: a try/catch not needed at its level (log-and-rethrow, or handled the same way by a higher boundary) may be removed; ask only when removal would change behavior.
+
 - 2026-12-13: microservices-logging-placement: never remove an existing try/catch except log-and-rethrow; a catch that handles the error is itself the boundary (log inside it); ask the user before removing one.
 
 - 2026-12-13: Removed the big-work skill at the user's request (skill folder, README row, spec WF6, agent-orchestration reference). Earlier entries are unchanged.
