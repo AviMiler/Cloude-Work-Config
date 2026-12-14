@@ -1,5 +1,6 @@
 ﻿# Wiki.psm1: local, Hebrew-aware search index over the TFS (Azure DevOps Server 2020) wiki for Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-access skill.
-# The index lives outside the repo, per wiki, in $env:CLAUDE_WIKI_INDEX or %LOCALAPPDATA%\ClaudeWikiIndex\<wikiId>\ : meta.txt, pages.tsv, catalog.tsv, content\<objectId>.md
+# The index lives outside the repo, per wiki, in $env:CLAUDE_WIKI_INDEX (a shared folder for a team) or %LOCALAPPDATA%\ClaudeWikiIndex, under <wikiId>\ : meta.txt, pages.tsv, catalog.tsv, content\<objectId>.md, downloads\ (attachments, deleted after use).
+# The index is the map for search; pages and attachments are read live from the server.
 
 $script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-access') 'scripts') 'Tfs.psm1'
 if (-not (Get-Command Invoke-Tfs -ErrorAction SilentlyContinue)) {
@@ -143,7 +144,12 @@ function Get-WikiIndexRoot {
     [OutputType([string])]
     param()
 
-    if ($env:CLAUDE_WIKI_INDEX) { return $env:CLAUDE_WIKI_INDEX }
+    if ($env:CLAUDE_WIKI_INDEX) {
+        # A shared folder (network drive) may be unreachable: say so instead of failing later on a missing path.
+        $parent = Split-Path -Path $env:CLAUDE_WIKI_INDEX -Parent
+        if ($parent -and -not (Test-Path -LiteralPath $parent)) { throw "The wiki index folder is not reachable: $($env:CLAUDE_WIKI_INDEX) (CLAUDE_WIKI_INDEX). Check that the drive or share is connected." }
+        return $env:CLAUDE_WIKI_INDEX
+    }
     if ($env:LOCALAPPDATA) { return (Join-Path $env:LOCALAPPDATA 'ClaudeWikiIndex') }
     return (Join-Path $HOME '.claude-wiki-index')
 }
@@ -226,7 +232,31 @@ function Write-WikiRows {
     $file = Join-Path $Dir 'pages.tsv'
     $tmp = $file + '.tmp'
     [IO.File]::WriteAllLines($tmp, $lines.ToArray(), $script:Utf8)
-    Move-Item -LiteralPath $tmp -Destination $file -Force
+    Move-WikiFile -Source $tmp -Destination $file
+}
+
+function Move-WikiFile {
+    [CmdletBinding()]
+    [OutputType([void])]
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
+
+    # On a shared folder another user may be reading the file for a moment: retry for up to 10 seconds.
+    for ($i = 0; $i -lt 50; $i++) {
+        try { Move-Item -LiteralPath $Source -Destination $Destination -Force -ErrorAction Stop; return }
+        catch { if ($i -eq 49) { throw } ; Start-Sleep -Milliseconds 200 }
+    }
+}
+
+function Lock-WikiIndex {
+    [CmdletBinding()]
+    [OutputType([IO.FileStream])]
+    param([Parameter(Mandatory)][string]$Dir)
+
+    # One updater at a time per wiki (the folder may be shared). The OS drops the lock if the process dies.
+    try {
+        return [IO.File]::Open((Join-Path $Dir 'update.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    }
+    catch [System.IO.IOException] { return $null }
 }
 
 function Read-WikiCatalog {
@@ -394,6 +424,23 @@ function Update-WikiIndex {
     $dir = Join-Path (Get-WikiIndexRoot) $w.Id
     $contentDir = Join-Path $dir 'content'
     if (-not (Test-Path -LiteralPath $contentDir)) { New-Item -ItemType Directory -Path $contentDir -Force | Out-Null }
+    $lock = Lock-WikiIndex -Dir $dir
+    if (-not $lock) {
+        return [pscustomobject]@{ Wiki = $w.Name; Pages = $null; Downloaded = 0; Pending = $null; Failed = 0; RemovedFiles = 0; Seconds = 0; FirstError = ''; Message = 'Another update of this index is running (maybe by another user). Search works on the current index; try again in a few minutes.' }
+    }
+    try { return (Update-WikiIndexLocked -Wiki $w -Dir $dir -ContentDir $contentDir -MaxPages $MaxPages -MaxSeconds $MaxSeconds -Full:$Full) }
+    finally { $lock.Dispose() }
+}
+
+function Update-WikiIndexLocked {
+    [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Writes only the local index cache; it never changes TFS.')]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory)][object]$Wiki, [Parameter(Mandatory)][string]$Dir, [Parameter(Mandatory)][string]$ContentDir, [int]$MaxPages, [int]$MaxSeconds, [switch]$Full)
+
+    $w = $Wiki
+    $dir = $Dir
+    $contentDir = $ContentDir
     $scope = '/'
     if ($w.Type -eq 'codeWiki' -and $w.MappedPath) { $scope = $w.MappedPath }
     $verQ = 'versionDescriptor.version=' + [uri]::EscapeDataString($w.Version) + '&versionDescriptor.versionType=branch'
@@ -467,7 +514,7 @@ function Update-WikiIndex {
         $keepLines = foreach ($e in $cat.Values) { if ($used.ContainsKey($e.ObjectId)) { (@($e.ObjectId, $e.Page, $e.Summary, $e.Keywords) | ForEach-Object { ConvertTo-WikiCell $_ }) -join "`t" } }
         $catFile = Join-Path $dir 'catalog.tsv'
         [IO.File]::WriteAllLines($catFile + '.tmp', [string[]]@($keepLines), $script:Utf8)
-        Move-Item -LiteralPath ($catFile + '.tmp') -Destination $catFile -Force
+        Move-WikiFile -Source ($catFile + '.tmp') -Destination $catFile
     }
     $pending = @($rows | Where-Object { $_.ContentId -ne $_.ObjectId }).Count
     $meta = @{
@@ -538,6 +585,42 @@ function Search-WikiLive {
 #endregion Server
 
 #region Search and read
+
+function Resolve-WikiPage {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)][string]$Page, [string]$Wiki)
+
+    # Finds the page in the local index (title or part of the path allowed). Returns Page, WikiName, WikiId, RepoId, Version, MappedPath, LocalText,
+    # or Message when several pages match. No index or no match: the path is used as given and the wiki is resolved on the server.
+    $cands = New-Object System.Collections.Generic.List[string]
+    foreach ($m in @(Get-WikiLocal -Wiki $Wiki)) {
+        $f = Find-WikiRow -Rows @(Read-WikiRows -Dir $m.Dir) -Page $Page
+        if ($f.Row) {
+            return @{
+                Page = $f.'Row'.'Page'; WikiName = $m.Name; WikiId = $m.WikiId; RepoId = $m.RepoId; Version = $m.Version; MappedPath = $m.MappedPath
+                LocalText = (Get-WikiContent -Dir $m.Dir -ContentId $f.Row.ContentId); Dir = $m.Dir
+            }
+        }
+        foreach ($c in @($f.Candidates)) { if ($c) { $cands.Add($m.Name + ': ' + $c) } }
+    }
+    if ($cands.Count -gt 0) { return @{ Message = "Several pages match '$Page'. Pick one and call again with its full path:`n" + ($cands -join "`n") } }
+    $w = Resolve-WikiLive -Wiki $Wiki
+    $p = $Page.Trim()
+    if (-not $p.StartsWith('/')) { $p = '/' + $p }
+    $dir = $null
+    try { $dir = Join-Path (Get-WikiIndexRoot) $w.Id } catch { Write-Verbose 'no index folder' }
+    return @{ Page = $p; WikiName = $w.Name; WikiId = $w.Id; RepoId = $w.RepoId; Version = $w.Version; MappedPath = $w.MappedPath; LocalText = $null; Dir = $dir }
+}
+
+function Get-WikiLivePage {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$WikiId, [Parameter(Mandatory)][string]$Page)
+
+    $resp = Invoke-Tfs "$(Get-WikiProj)/_apis/wiki/wikis/$WikiId/pages?path=$([uri]::EscapeDataString($Page))&includeContent=true"
+    return [string]$resp.content
+}
 
 function Get-WikiSnippet {
     [CmdletBinding()]
@@ -659,55 +742,43 @@ function Search-Wiki {
 
 <#
 .SYNOPSIS
-Reads one wiki page from the local index (or live with -Live): full text (capped by -MaxChars), -Outline (headings with sizes) or one -Section.
+Reads one wiki page live from the server (the local index only finds the page): full text (capped by -MaxChars), -Outline (headings with sizes) or one -Section. -Local reads the indexed copy instead.
 .DESCRIPTION
--Page may be the full page path ('/A/B'), the title alone, or a part of the path; when several pages match, the candidates are listed instead.
+-Page may be the full page path ('/A/B'), the title alone, or a part of the path; when several pages match, the candidates are listed instead. If the server fails, the indexed copy is used and the header says so.
 #>
 function Get-WikiPage {
     [CmdletBinding()]
     [OutputType([string])]
-    param([Parameter(Mandatory)][string]$Page, [string]$Wiki, [string]$Section, [switch]$Outline, [int]$MaxChars = 6000, [switch]$Live)
+    param([Parameter(Mandatory)][string]$Page, [string]$Wiki, [string]$Section, [switch]$Outline, [int]$MaxChars = 6000, [switch]$Local)
 
+    $found = Resolve-WikiPage -Page $Page -Wiki $Wiki
+    if ($found.Message) { return $found.Message }
+    $pagePath = $found.Page
+    $wikiName = $found.WikiName
     $md = $null
-    $pagePath = $Page
-    $wikiName = $Wiki
-    if (-not $Live) {
-        $locals = @(Get-WikiLocal -Wiki $Wiki)
-        if ($locals.Count -eq 0) { $Live = $true }
-        else {
-            $cands = New-Object System.Collections.Generic.List[string]
-            foreach ($m in $locals) {
-                $f = Find-WikiRow -Rows @(Read-WikiRows -Dir $m.Dir) -Page $Page
-                if ($f.Row) {
-                    $pagePath = $f.'Row'.'Page'
-                    $wikiName = $m.Name
-                    $md = Get-WikiContent -Dir $m.Dir -ContentId $f.Row.ContentId
-                    if ($null -eq $md) { $Live = $true; $Wiki = $m.Name }
-                    break
-                }
-                foreach ($c in @($f.Candidates)) { if ($c) { $cands.Add($m.Name + ': ' + $c) } }
-            }
-            if ($null -eq $md -and -not $Live) {
-                if ($cands.Count -gt 0) { return "Several pages match '$Page'. Pick one and call again with its full path:`n" + ($cands -join "`n") }
-                return "No page matches '$Page' in the local index. Try Search-Wiki, or Get-WikiPage -Live with the exact page path."
-            }
+    $source = 'server'
+    if ($Local) {
+        $md = $found.LocalText
+        $source = 'local copy'
+        if ($null -eq $md) { return "Page $pagePath has no local copy yet (not downloaded). Read it without -Local." }
+    }
+    else {
+        try {
+            $md = Get-WikiLivePage -WikiId $found.WikiId -Page $pagePath
+        }
+        catch {
+            if ($null -eq $found.LocalText) { throw }
+            $md = $found.LocalText
+            $source = 'local copy, the server failed (' + $_.Exception.Message + '); the text may be out of date'
         }
     }
-    if ($Live) {
-        $w = Resolve-WikiLive -Wiki $Wiki
-        $wikiName = $w.Name
-        $p = $pagePath
-        if (-not $p.StartsWith('/')) { $p = '/' + $p }
-        $resp = Invoke-Tfs "$(Get-WikiProj)/_apis/wiki/wikis/$($w.Id)/pages?path=$([uri]::EscapeDataString($p))&includeContent=true"
-        $md = [string]$resp.content
-        $pagePath = $p
-    }
+    if ($null -eq $md) { $md = '' }
 
     $lines = @($md -split "`r?`n")
     $heads = @(Get-WikiHeading $md)
     if ($Outline) {
         $out = New-Object System.Collections.Generic.List[string]
-        $out.Add("Page: $pagePath | Wiki: $wikiName | $($md.Length) chars | $($heads.Count) headings")
+        $out.Add("Page: $pagePath | Wiki: $wikiName | Source: $source | $($md.Length) chars | $($heads.Count) headings")
         for ($i = 0; $i -lt $heads.Count; $i++) {
             $end = $lines.Count
             for ($j = $i + 1; $j -lt $heads.Count; $j++) { if ($heads[$j].Level -le $heads[$i].Level) { $end = $heads[$j].Line; break } }
@@ -734,7 +805,7 @@ function Get-WikiPage {
         $text = $text.Substring(0, $MaxChars)
         $note = "`n[truncated at $MaxChars chars: use -Outline and -Section, or a larger -MaxChars]"
     }
-    return "Page: $pagePath | Wiki: $wikiName$label`n$text$note"
+    return "Page: $pagePath | Wiki: $wikiName | Source: $source$label`n$text$note"
 }
 
 <#
@@ -791,6 +862,189 @@ function Get-WikiTree {
 }
 
 #endregion Search and read
+
+#region Attachments
+
+$script:TextExtensions = @('txt', 'md', 'csv', 'log', 'json', 'xml', 'yml', 'yaml', 'ini', 'config', 'sql', 'ps1', 'psm1', 'cs', 'js', 'ts', 'html', 'htm', 'bat', 'cmd', 'sh')
+$script:OfficeExtensions = @('docx', 'pptx', 'xlsx')
+$script:DownloadMaxAgeHours = 2
+
+function Get-WikiAttachmentLink {
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([AllowNull()][AllowEmptyString()][string]$Markdown)
+
+    # Markdown links/images and HTML href/src that point into .attachments/ (the wiki stores uploads there).
+    if ([string]::IsNullOrEmpty($Markdown)) { return }
+    $seen = @{}
+    $rx = '(?:\]\(\s*<?|(?:href|src)\s*=\s*["''])([^)"''<>\s]*?\.attachments/[^)"''<>\s]+)'
+    foreach ($m in [regex]::Matches($Markdown, $rx, 'IgnoreCase')) {
+        $link = $m.Groups[1].Value
+        $rest = [uri]::UnescapeDataString(($link -split '\.attachments/', 2)[1])
+        $rest = ($rest -split '[?#]', 2)[0]
+        if (-not $rest -or $seen.ContainsKey($rest)) { continue }
+        $seen[$rest] = $true
+        $name = ($rest -split '/')[-1]
+        $ext = ''
+        if ($name.Contains('.')) { $ext = ($name -split '\.')[-1].ToLowerInvariant() }
+        [pscustomobject]@{ Name = $name; Type = $ext; RepoPath = '.attachments/' + $rest }
+    }
+}
+
+function ConvertFrom-WikiOfficeFile {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Type)
+
+    # docx/pptx/xlsx are zip files of XML: read the text parts with .NET only (no Office, no extra library).
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        $parts = @()
+        if ($Type -eq 'docx') { $parts = @($zip.Entries | Where-Object { $_.FullName -eq 'word/document.xml' }) }
+        elseif ($Type -eq 'pptx') {
+            $parts = @($zip.Entries | Where-Object { $_.FullName -match '^ppt/slides/slide(\d+)\.xml$' } |
+                    Sort-Object { [int]([regex]::Match($_.FullName, '(\d+)\.xml$').Groups[1].Value) })
+        }
+        elseif ($Type -eq 'xlsx') { $parts = @($zip.Entries | Where-Object { $_.FullName -eq 'xl/sharedStrings.xml' }) }
+        $out = New-Object System.Collections.Generic.List[string]
+        $n = 0
+        foreach ($e in $parts) {
+            $n++
+            $reader = New-Object IO.StreamReader($e.Open(), $script:Utf8)
+            try { $xml = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $t = [regex]::Replace($xml, '<w:tab/>', "`t")
+            $t = [regex]::Replace($t, '</w:p>|</a:p>|</si>|<w:br/>|<a:br/>', "`n")
+            $t = [regex]::Replace($t, '<[^>]+>', '')
+            $t = [Net.WebUtility]::HtmlDecode($t)
+            $t = [regex]::Replace($t, '(\r?\n\s*){3,}', "`n`n").Trim()
+            if ($Type -eq 'pptx') { $out.Add("--- slide $n ---") }
+            $out.Add($t)
+        }
+        return ($out -join "`n")
+    }
+    finally { $zip.Dispose() }
+}
+
+function Clear-WikiStaleDownload {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([int])]
+    param([Parameter(Mandatory)][string]$DownloadDir, [double]$OlderThanHours = $script:DownloadMaxAgeHours)
+
+    if (-not (Test-Path -LiteralPath $DownloadDir)) { return 0 }
+    $limit = [DateTime]::UtcNow.AddHours(-$OlderThanHours)
+    $n = 0
+    foreach ($d in @(Get-ChildItem -LiteralPath $DownloadDir -Directory | Where-Object { $_.LastWriteTimeUtc -lt $limit })) {
+        if ($PSCmdlet.ShouldProcess($d.Name, 'remove old download')) {
+            Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            $n++
+        }
+    }
+    return $n
+}
+
+<#
+.SYNOPSIS
+Lists the attachments a wiki page links to, or downloads one live from the server (-Name) and returns its text.
+.DESCRIPTION
+Text files and Word/PowerPoint/Excel (docx, pptx, xlsx) come back as Text and the download is deleted at once. Other files (PDF, images, old .doc/.xls) are kept and Path is returned: read the file (for example with the Read tool), then remove it with Remove-WikiDownload -Path. Downloads go to <index folder>\<wikiId>\downloads\ and anything older than 2 hours there is removed on the next call.
+#>
+function Get-WikiAttachment {
+    [CmdletBinding()]
+    [OutputType([pscustomobject], [string])]
+    param([Parameter(Mandatory)][string]$Page, [string]$Wiki, [string]$Name, [int]$MaxChars = 20000)
+
+    $found = Resolve-WikiPage -Page $Page -Wiki $Wiki
+    if ($found.Message) { return $found.Message }
+    $links = @(Get-WikiAttachmentLink (Get-WikiLivePage -WikiId $found.WikiId -Page $found.Page))
+    if ($links.Count -eq 0) { return "Page $($found.Page) links to no attachments." }
+    if (-not $Name) { return $links }
+    $hit = @($links | Where-Object { $_.Name -eq $Name })
+    if ($hit.Count -eq 0) { $hit = @($links | Where-Object { $_.Name -like "*$Name*" }) }
+    if ($hit.Count -ne 1) {
+        $what = 'No attachment'
+        if ($hit.Count -gt 1) { $what = 'Several attachments' }
+        return "$what of $($found.Page) match '$Name'. Attachments: " + (@($links | ForEach-Object { $_.Name }) -join ' | ')
+    }
+    $a = $hit[0]
+
+    $dir = $found.Dir
+    if (-not $dir) { $dir = Join-Path (Get-WikiIndexRoot) $found.WikiId }
+    $downloads = Join-Path $dir 'downloads'
+    $null = Clear-WikiStaleDownload -DownloadDir $downloads
+    $folder = Join-Path $downloads ([guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $file = Join-Path $folder ($a.Name -replace '[\\/:*?"<>|]', '_')
+
+    $mapped = '/'
+    if ($found.MappedPath) { $mapped = $found.MappedPath }
+    $gitPath = $mapped.TrimEnd('/') + '/' + $a.RepoPath
+    $verQ = 'versionDescriptor.version=' + [uri]::EscapeDataString($found.Version) + '&versionDescriptor.versionType=branch'
+    try {
+        $null = Invoke-Tfs "$(Get-WikiProj)/_apis/git/repositories/$($found.RepoId)/items?path=$([uri]::EscapeDataString($gitPath))&download=true&`$format=octetStream&$verQ" -OutFile $file
+    }
+    catch {
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        throw
+    }
+    $size = (Get-Item -LiteralPath $file).Length
+    $text = $null
+    if ($script:TextExtensions -contains $a.Type) { $text = [IO.File]::ReadAllText($file, $script:Utf8).TrimStart([char]0xFEFF) }
+    elseif ($script:OfficeExtensions -contains $a.Type) {
+        try { $text = ConvertFrom-WikiOfficeFile -Path $file -Type $a.Type }
+        catch { $text = $null; Write-Verbose ('cannot read the office file: ' + $_.Exception.Message) }
+    }
+    $result = [ordered]@{ Name = $a.Name; Type = $a.Type; Bytes = $size; Page = $found.Page; Chars = $null; Text = $null; Path = $null; Note = '' }
+    if ($null -ne $text) {
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        $result.Chars = $text.Length
+        if ($text.Length -gt $MaxChars) {
+            $text = $text.Substring(0, $MaxChars)
+            $result.Note = "truncated at $MaxChars chars: call again with a larger -MaxChars"
+        }
+        $result.Text = $text
+    }
+    else {
+        $result.Path = $file
+        $result.Note = 'Not readable here: read the file at Path (PDF and images with the Read tool), then Remove-WikiDownload -Path <Path>.'
+    }
+    return [pscustomobject]$result
+}
+
+<#
+.SYNOPSIS
+Deletes a file downloaded by Get-WikiAttachment (-Path), or every download older than 2 hours (no -Path). Only touches the index folder's downloads\.
+#>
+function Remove-WikiDownload {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
+    param([string]$Path)
+
+    $root = [IO.Path]::GetFullPath((Get-WikiIndexRoot))
+    if ($Path) {
+        $full = [IO.Path]::GetFullPath($Path)
+        $folder = Split-Path -Path $full -Parent
+        $downloads = Split-Path -Path $folder -Parent
+        if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or (Split-Path -Path $downloads -Leaf) -ne 'downloads') {
+            throw "Not a wiki download: $Path"
+        }
+        $removed = 0
+        if ((Test-Path -LiteralPath $folder) -and $PSCmdlet.ShouldProcess($full, 'remove download')) {
+            Remove-Item -LiteralPath $folder -Recurse -Force
+            $removed = 1
+        }
+        return [pscustomobject]@{ Removed = $removed }
+    }
+    $total = 0
+    if (Test-Path -LiteralPath $root) {
+        foreach ($d in @(Get-ChildItem -LiteralPath $root -Directory)) {
+            $total += Clear-WikiStaleDownload -DownloadDir (Join-Path $d.FullName 'downloads')
+        }
+    }
+    return [pscustomobject]@{ Removed = $total }
+}
+
+#endregion Attachments
 
 #region Catalog
 
@@ -854,4 +1108,4 @@ function Set-WikiCatalog {
 
 #endregion Catalog
 
-Export-ModuleMember -Function Get-Wiki, Update-WikiIndex, Get-WikiIndexInfo, Search-Wiki, Search-WikiLive, Get-WikiPage, Get-WikiTree, Get-WikiCatalogTodo, Set-WikiCatalog
+Export-ModuleMember -Function Get-Wiki, Update-WikiIndex, Get-WikiIndexInfo, Search-Wiki, Search-WikiLive, Get-WikiPage, Get-WikiTree, Get-WikiAttachment, Remove-WikiDownload, Get-WikiCatalogTodo, Set-WikiCatalog

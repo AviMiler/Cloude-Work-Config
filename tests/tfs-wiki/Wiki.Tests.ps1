@@ -5,13 +5,17 @@ BeforeAll {
     $script:ModuleSrc = Join-Path $script:RepoRoot 'user/skills/tfs-wiki/scripts/Wiki.psm1'
     $global:Proj = 'Proj'
     # A stand-in so Wiki.psm1 does not import the real Tfs module; every test mocks it.
-    function global:Invoke-Tfs { param($Path, $Method, $Body, $Ver, [switch]$Raw) throw "unmocked $Path" }
+    function global:Invoke-Tfs { param($Path, $Method, $Body, $Ver, [switch]$Raw, $OutFile) throw "unmocked $Path" }
     Import-Module $script:ModuleSrc -Force
 
     $script:Files = @{}
+    $script:Attach = @{}
+    $script:LiveFails = $false
     function Set-FakeWiki {
         param([hashtable]$Files)
         $script:Files = $Files
+        $script:Attach = @{}
+        $script:LiveFails = $false
         $env:CLAUDE_WIKI_INDEX = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
     }
     function Get-FakeId { param([string]$Text) ('{0:x8}' -f $Text.GetHashCode()) }
@@ -24,6 +28,18 @@ BeforeAll {
             return @{ value = $v }
         }
         if ($Path -like '*/commits?*') { return @{ value = @(@{ commitId = 'c1' }) } }
+        if ($Path -match '/pages\?path=([^&]+)') {
+            if ($script:LiveFails) { throw 'HTTP 0 GET pages :: NETWORK' }
+            $git = [uri]::UnescapeDataString($Matches[1]).Replace(' ', '-') + '.md'
+            if ($script:Files.ContainsKey($git)) { return @{ content = 'LIVE ' + $script:Files[$git] } }
+            throw 'HTTP 404 GET pages :: not found'
+        }
+        if ($Path -match '/items\?path=([^&]+)&download=true') {
+            $script:LastDownload = [uri]::UnescapeDataString($Matches[1])
+            $name = ($script:LastDownload -split '/')[-1]
+            [IO.File]::WriteAllBytes($OutFile, $script:Attach[$name])
+            return (Get-Item -LiteralPath $OutFile)
+        }
         if ($Path -match '/blobs/([0-9a-f]+)\?') {
             $id = $Matches[1]
             foreach ($k in $script:Files.Keys) { if ((Get-FakeId $script:Files[$k]) -eq $id) { return $script:Files[$k] } }
@@ -146,11 +162,24 @@ Describe 'Search and read' {
         @(Search-Wiki -Query 'הרשאה' -Under '/פריסה').Count | Should -Be 0
     }
     It 'reads a page by title, an outline, and one section' {
-        Get-WikiPage -Page 'התקנת שרת' | Should -Match 'deployment script'
+        Get-WikiPage -Page 'התקנת שרת' | Should -Match 'LIVE # התקנה'
         Get-WikiPage -Page '/פריסה/התקנת שרת' -Outline | Should -Match 'שלבים'
         $s = Get-WikiPage -Page '/הרשאות משתמשים' -Section 'בקשת'
         $s | Should -Match 'ממלאים טופס'
         $s | Should -Not -Match 'צוות התשתיות'
+    }
+    It 'reads from the server by default and from the index with -Local' {
+        Get-WikiPage -Page '/כללי' | Should -Match 'Source: server\n?.*LIVE'
+        $l = Get-WikiPage -Page '/כללי' -Local
+        $l | Should -Match 'Source: local copy'
+        $l | Should -Not -Match 'LIVE'
+    }
+    It 'falls back to the indexed copy when the server fails, and says so' {
+        $script:LiveFails = $true
+        try { $r = Get-WikiPage -Page '/כללי' }
+        finally { $script:LiveFails = $false }
+        $r | Should -Match 'server failed'
+        $r | Should -Match 'בדרך אגב'
     }
     It 'caps long pages' {
         Get-WikiPage -Page '/הרשאות משתמשים' -MaxChars 10 | Should -Match 'truncated'
@@ -159,6 +188,77 @@ Describe 'Search and read' {
         $t = Get-WikiTree
         $t | Should -Match 'פריסה \(1\)'
         $t | Should -Match '3 pages'
+    }
+}
+
+Describe 'Shared index folder' {
+    BeforeEach {
+        Set-FakeWiki @{ '/א.md' = 'טקסט' }
+    }
+    It 'lets only one update run at a time' {
+        Update-WikiIndex | Out-Null
+        $lockFile = Join-Path (Join-Path $env:CLAUDE_WIKI_INDEX 'w1') 'update.lock'
+        $held = [IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None')
+        try { $r = Update-WikiIndex }
+        finally { $held.Dispose() }
+        $r.Message | Should -Match 'Another update'
+        (Update-WikiIndex).Message | Should -Be 'Index is complete.'
+    }
+    It 'says clearly when the index folder is not reachable' {
+        $env:CLAUDE_WIKI_INDEX = Join-Path (Join-Path $TestDrive 'no-such-drive') 'ClaudeWikiIndex'
+        { Get-WikiIndexInfo } | Should -Throw '*not reachable*'
+    }
+}
+
+Describe 'Attachments' {
+    BeforeAll {
+        Set-FakeWiki @{ '/נהלים.md' = "# נהלים`nראה [הנוהל](/.attachments/נוהל%20גישה-1a2b.docx) ו-![תרשים](/.attachments/map.png) וגם <a href=`"/.attachments/spec.pdf`">pdf</a> ו-[קובץ](.attachments/notes.txt)." }
+        Update-WikiIndex | Out-Null
+        # A minimal docx: a zip with word/document.xml.
+        Add-Type -AssemblyName System.IO.Compression
+        $ms = New-Object IO.MemoryStream
+        $zip = New-Object IO.Compression.ZipArchive($ms, [IO.Compression.ZipArchiveMode]::Create, $true)
+        $w = New-Object IO.StreamWriter($zip.CreateEntry('word/document.xml').Open(), (New-Object Text.UTF8Encoding($false)))
+        $w.Write('<w:document><w:body><w:p><w:r><w:t>שורה ראשונה &amp; עוד</w:t></w:r></w:p><w:p><w:r><w:t>שורה שנייה</w:t></w:r></w:p></w:body></w:document>')
+        $w.Dispose(); $zip.Dispose()
+        $script:Attach['נוהל גישה-1a2b.docx'] = $ms.ToArray()
+        $script:Attach['notes.txt'] = [Text.Encoding]::UTF8.GetBytes('הערות בטקסט')
+        $script:Attach['spec.pdf'] = [byte[]](37, 80, 68, 70)
+    }
+    It 'lists the attachments linked from the page' {
+        $l = @(Get-WikiAttachment -Page '/נהלים')
+        @($l.Name) | Should -Be @('נוהל גישה-1a2b.docx', 'map.png', 'spec.pdf', 'notes.txt')
+        $l[0].Type | Should -Be 'docx'
+    }
+    It 'downloads a Word file from the repo, returns its text and deletes the file' {
+        $r = Get-WikiAttachment -Page '/נהלים' -Name 'נוהל'
+        $script:LastDownload | Should -Be '/.attachments/נוהל גישה-1a2b.docx'
+        $r.Text | Should -Match 'שורה ראשונה & עוד\s+שורה שנייה'
+        $r.Path | Should -BeNullOrEmpty
+        @(Get-ChildItem -Path (Join-Path $env:CLAUDE_WIKI_INDEX 'w1/downloads') -Recurse -File).Count | Should -Be 0
+    }
+    It 'returns plain text files as text' {
+        (Get-WikiAttachment -Page '/נהלים' -Name 'notes.txt').Text | Should -Be 'הערות בטקסט'
+    }
+    It 'keeps a PDF for the Read tool and removes it on request' {
+        $r = Get-WikiAttachment -Page '/נהלים' -Name 'spec.pdf'
+        $r.Text | Should -BeNullOrEmpty
+        Test-Path -LiteralPath $r.Path | Should -BeTrue
+        $r.Note | Should -Match 'Remove-WikiDownload'
+        (Remove-WikiDownload -Path $r.Path).Removed | Should -Be 1
+        Test-Path -LiteralPath (Split-Path $r.Path -Parent) | Should -BeFalse
+    }
+    It 'refuses to delete anything outside the downloads folder' {
+        { Remove-WikiDownload -Path (Join-Path $TestDrive 'x.txt') } | Should -Throw '*Not a wiki download*'
+    }
+    It 'says which attachments exist when the name does not match' {
+        Get-WikiAttachment -Page '/נהלים' -Name 'zzz' | Should -Match 'No attachment.*spec.pdf'
+    }
+    It 'clears downloads older than two hours' {
+        $old = Join-Path $env:CLAUDE_WIKI_INDEX 'w1/downloads/old1'
+        New-Item -ItemType Directory -Path $old -Force | Out-Null
+        (Get-Item $old).LastWriteTimeUtc = [DateTime]::UtcNow.AddHours(-3)
+        (Remove-WikiDownload).Removed | Should -Be 1
     }
 }
 
@@ -196,9 +296,8 @@ Describe 'No index yet' {
         (Get-WikiIndexInfo).Wiki | Should -Be '(none)'
         { Search-Wiki -Query 'טקסט' } | Should -Throw '*Update-WikiIndex*'
     }
-    It 'falls back to the live page API' {
-        Mock -ModuleName Wiki Invoke-Tfs { @{ content = '# live page' } } -ParameterFilter { $Path -like '*/pages?path=*' }
-        Get-WikiPage -Page '/א' | Should -Match 'live page'
+    It 'reads the page from the server by its path' {
+        Get-WikiPage -Page '/א' | Should -Match 'LIVE טקסט'
     }
 }
 

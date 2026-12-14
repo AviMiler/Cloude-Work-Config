@@ -14,6 +14,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - Container: pwsh 7.4 + Pester + PSScriptAnalyzer must be installed each session (not preinstalled); the full suite takes more than 5 minutes.
 
 ## Last Changes
+- tfs-wiki live reading + attachments + shared index folder (2026-12-14): spec WIKI5/8/9; `Invoke-Tfs -OutFile`; never run on the real server.
 - tfs-wiki + tfs-wiki-index (2026-12-14): Wiki.psm1 (index under %LOCALAPPDATA%\ClaudeWikiIndex, Hebrew-aware Search-Wiki, catalog); spec section 5; tests/tfs-wiki; never run on the real server.
 - agent-orchestration skill (2026-12-06): mandatory for every task via user/CLAUDE.md section 5; spec WF7; never run.
 - Hebrew content sections in tfs-access and outlook-access SKILL.md (docs only); spec SR11/TFS12; unverified at work.

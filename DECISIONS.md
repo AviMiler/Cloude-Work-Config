@@ -142,3 +142,12 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - **Catalog:** n agents = about one per 50 to-do pages, between 2 and 10 (10 is roughly how many agents Claude Code runs at once). Each has a fixed `-Part i -Of n`; leftovers get up to 2 more rounds.
 - **Reading pages (tfs-wiki 4a):** one agent per candidate page, up to 6, all in one message; each returns at most 15 lines. Page text stays out of the main context (about 64k). A single short page is read directly, because an agent costs more than it saves there.
 - **Not parallel:** the search itself (one `Search-Wiki` call already takes several phrasings) and `Update-WikiIndex` (one process writes `rows.tsv` and `meta`; parallel callers would overwrite each other). If the first build is slow, the fix is a RunspacePool inside the script, not agents.
+
+## tfs-wiki: shared index folder, live reading, attachments (2026-12-14)
+
+**Decisions (user's request):**
+- **The index is only the map.** Search stays local (TFS server search does not handle Hebrew prefixes and is not installed here). Pages are read live from the server; the indexed copy is a fallback, marked `Source: local copy`.
+- **Shared folder through `CLAUDE_WIKI_INDEX`**, not a hard-coded drive: the repo holds no drive letters (AGENT_CONTEXT rule). Each user sets the variable once (`setx`). A TFS repo + nightly build was discussed and postponed.
+- **Concurrency on a shared folder:** an exclusive `update.lock` per wiki for `Update-WikiIndex` (a second caller gets a message, no waiting); retried file replace for readers on other machines; catalog appends were already locked.
+- **Attachments:** downloaded live from the wiki git repo via a new `Invoke-Tfs -OutFile` (binary, unparsed), into `downloads\<guid>` inside the index folder (all created files stay in that folder). docx/pptx/xlsx are read with .NET zip + XML (no library); PDF and images go to Claude's Read tool and are deleted afterwards; leftovers older than 2 hours are removed.
+- **Alternative rejected:** dropping the page text from the index (search quality in Hebrew needs it).

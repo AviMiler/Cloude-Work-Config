@@ -366,6 +366,8 @@ Relative path including any query string. Write a literal $top as a backtick-esc
 Object (sent as compact JSON, UTF-8) or a string (sent unchanged).
 .PARAMETER Raw
 Return the response text without JSON parsing (logs, $format=text). Required for any non-JSON answer.
+.PARAMETER OutFile
+Save the response body to this file unchanged (binary downloads such as attachments) and return the file (FileInfo). Nothing is parsed or capped.
 .EXAMPLE
 Invoke-Tfs '_apis/projects?`$top=2'
 #>
@@ -378,7 +380,8 @@ function Invoke-Tfs {
         [object]$Body = $null,
         [string]$Ver = '6.0',
         [string]$ContentType = 'application/json',
-        [switch]$Raw
+        [switch]$Raw,
+        [string]$OutFile
     )
 
     Assert-TfsConfig
@@ -400,6 +403,11 @@ function Invoke-Tfs {
         $req.Body = [System.Text.Encoding]::UTF8.GetBytes($json)
         $req.ContentType = "$ContentType; charset=utf-8"
     }
+    if ($OutFile) {
+        # Binary download (for example a wiki attachment): the body goes straight to the file and is never parsed.
+        $req.OutFile = $OutFile
+        $req.PassThru = $true
+    }
     Write-Verbose "$Method $rel"
     $savedProgress = $ProgressPreference
     $ProgressPreference = 'SilentlyContinue'
@@ -411,6 +419,10 @@ function Invoke-Tfs {
     if ($resp.PSObject.Properties['StatusCode']) { $status = [int]$resp.StatusCode }
     if ($status -ge 300 -and $status -lt 400) {
         throw (Get-TfsException -Message "HTTP $status $Method $rel :: REDIRECT not followed" -Code $status -Kind 'REDIRECT')
+    }
+    if ($OutFile) {
+        if (-not (Test-Path -LiteralPath $OutFile)) { throw (Get-TfsException -Message "HTTP $status $Method $rel :: no file was written" -Code $status -Kind 'PARSE') }
+        return (Get-Item -LiteralPath $OutFile)
     }
     $text = Get-TfsResponseText -Response $resp
     if ($text.Length -gt $script:MaxBodyChars) {

@@ -1,4 +1,4 @@
-# Pester tests for user/skills/tfs-access/scripts/Tfs.psm1: static checks, config loading, and behaviour against a mocked Invoke-WebRequest (test-only, never shipped).
+﻿# Pester tests for user/skills/tfs-access/scripts/Tfs.psm1: static checks, config loading, and behaviour against a mocked Invoke-WebRequest (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -87,6 +87,8 @@ BeforeAll {
                     Method = [string]$Method; Uri = $uriText; Body = $bodyText; BodyIsBytes = ($Body -is [byte[]])
                     FirstByte = $firstByte; ContentType = $PesterBoundParameters.ContentType; TimeoutSec = $timeout; MaxRedirect = $PesterBoundParameters['MaximumRedirection']; Bound = @($PesterBoundParameters.Keys)
                 })
+            # -OutFile downloads: write fixed bytes, as the real cmdlet saves the body to the file.
+            if ($PesterBoundParameters.ContainsKey('OutFile')) { [IO.File]::WriteAllBytes($PesterBoundParameters.OutFile, [byte[]](0, 1, 255)) }
             foreach ($r in $global:TfsTestRoutes) {
                 if ("$Method $uriText" -like $r.Like) {
                     if ($r.Handler) {
@@ -280,6 +282,16 @@ Describe 'Invoke-Tfs' {
         Add-Route -Like 'GET *' -Json @{ ok = 1 }
         $null = Invoke-Tfs -Path 'Proj/_apis/x?$top=1' -Ver '6.0-preview.3'
         $global:TfsTestCalls[0].Uri | Should -Be 'https://tfs.test.invalid/tfs/Coll/Proj/_apis/x?$top=1&api-version=6.0-preview.3'
+    }
+
+    It 'saves a binary download with -OutFile and returns the file without parsing it' {
+        Add-Route -Like 'GET *' -Text 'binary'
+        $f = Join-Path $TestDrive 'a.bin'
+        $r = Invoke-Tfs -Path 'Proj/_apis/git/repositories/r/items?path=/x.pdf&download=true' -OutFile $f
+        $r.FullName | Should -Be (Get-Item $f).FullName
+        ([IO.File]::ReadAllBytes($f) -join ',') | Should -Be '0,1,255'
+        $global:TfsTestCalls[0].Bound | Should -Contain 'OutFile'
+        $global:TfsTestCalls[0].Bound | Should -Contain 'UseDefaultCredentials'
     }
 
     It 'trims a leading slash from the path' {
