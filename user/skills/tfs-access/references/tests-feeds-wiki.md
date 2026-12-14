@@ -50,6 +50,7 @@ Filters: `protocolType=Npm|NuGet|Maven|PyPI`, `packageNameQuery=<text>`, `includ
 - Do not print `.npmrc` content: it can contain tokens. Show only the registry lines, never `_authToken`, `_auth` or `_password`.
 
 ## 5. Wiki
+To SEARCH or READ the wiki, use the `tfs-wiki` skill (local Hebrew-aware index, `Search-Wiki`, `Get-WikiPage`). The raw calls below are for single pages and writes.
 ```powershell
 (Invoke-Tfs "$Proj/_apis/wiki/wikis").value | Select-Object id, name, type
 Invoke-Tfs "$Proj/_apis/wiki/wikis/<wikiId>/pages?path=/&recursionLevel=OneLevel"

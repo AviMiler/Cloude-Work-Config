@@ -2,6 +2,14 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-14: TFS wiki: local index + Hebrew-aware search, two skills, optional AI catalog
+
+**Decision:** a `tfs-wiki` skill (search and read) and a `tfs-wiki-index` skill (build, refresh, catalog) sharing one module `tfs-wiki/scripts/Wiki.psm1`. The index is a local cache of the wiki text taken from the wiki's git repo (incremental by blob id). Search is a script over normalized text with Hebrew prefix/ending patterns and scoring. An optional catalog (one Hebrew summary + keywords per page) is written by parallel agents and is tied to the page blob id.
+
+**Alternatives considered:** the server Search extension only (often not installed on Azure DevOps Server, and its Elasticsearch analyzer does not strip Hebrew prefixes, so `בדיקה` misses `ובבדיקות`); browsing the wiki over the pages API per question (many calls, too much context); a real inverted index or stemmer (PowerShell 5.1, no installs; a regex scan of a few thousand pages takes seconds); one zip download of the wiki (entry-name encoding of Hebrew paths is uncertain, and per-blob downloads make the refresh incremental); a catalog file per page (thousands of small reads per search) instead of one appended file with a lock; putting the index build into the search skill (the first build is long and rare; a separate skill keeps the search skill short for the small-context model).
+
+**Why:** word search alone misses synonyms and spelling variants in Hebrew; the catalog adds them and gives a summary per result, so the agent opens fewer pages. Cost accepted: page text is copied to `%LOCALAPPDATA%` on the work machine (SR5 exception, the index is the deliverable), and the first build is one request per page, split into resumable runs of 400 pages / 240 seconds to fit the Bash tool timeout.
+
 ## 2026-12-13: project-map Stage 2 runs with maximum parallel sub-agents
 
 **Decision:** the main agent only orchestrates; it launches one sub-agent per `### dir/` section (per ~10 non-obvious files for big dirs), plus one for Overview and one for Flows/Conventions, all in a single message. Sub-agents return only the section text and write no files; the main agent merges into `PROJECT_MAP.md`. Refresh launches agents only for new/changed dirs and files. Without sub-agent tools it falls back to sequential.

@@ -144,7 +144,8 @@ Never conclude "no access" from a 400 or 404.
 | Build definitions, builds, logs, queue, cancel | `references/builds.md` |
 | Release definitions, releases, approvals, deploy, deployments | `references/releases.md` |
 | Variable groups, task groups, service endpoints, agent pools | `references/library-pools.md` |
-| Test plans, feeds/packages, wiki | `references/tests-feeds-wiki.md` |
+| Test plans, feeds/packages, wiki page writes | `references/tests-feeds-wiki.md` |
+| Search or read the wiki | the `tfs-wiki` skill (index: `tfs-wiki-index`) |
 | Ready-made multi-step workflows (including my items -> email, recipes.md 13) | `references/recipes.md` |
 | First-time probes: version, permissions, process template | `references/discovery.md` |
 | PowerShell pitfalls, paging, encoding, output | `references/powershell-notes.md` |

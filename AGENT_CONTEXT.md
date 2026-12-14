@@ -14,6 +14,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - Container: pwsh 7.4 + Pester + PSScriptAnalyzer must be installed each session (not preinstalled); the full suite takes more than 5 minutes.
 
 ## Last Changes
+- tfs-wiki + tfs-wiki-index (2026-12-14): Wiki.psm1 (index under %LOCALAPPDATA%\ClaudeWikiIndex, Hebrew-aware Search-Wiki, catalog); spec section 5; tests/tfs-wiki; never run on the real server.
 - agent-orchestration skill (2026-12-06): mandatory for every task via user/CLAUDE.md section 5; spec WF7; never run.
 - Hebrew content sections in tfs-access and outlook-access SKILL.md (docs only); spec SR11/TFS12; unverified at work.
 - tfs-access recipe 13 (my items -> email, in-process send-mail.ps1) + outlook-access rule 6; spec SR9 extended; docs only.
@@ -24,6 +25,7 @@ Skills must not create files if possible (run commands directly); needed scripts
 - Added outlook-access; skills ship their scripts; all skills: no file creation if possible.
 
 ## Next Steps
+- User: at work, build the wiki index once ("תבנה אינדקס לוויקי") and report Pages/Pending/Failed and the time; then try 2-3 real Hebrew questions.
 - User: at work, confirm the Stop hook runs under Git Bash (build error -> Claude fixes; `CLAUDE_SKIP_CHECK=1` disables) and its timing on dotnet/tsc.
 - User: run `Test-TfsSetup` at work and report PASS/FAIL per area (write paths, 5.1-only paths unverified); run Pester once on Windows 5.1.
 - tfs follow-ups: masking gaps (AccountKey=, `--password x`, PEM, short host/IP, titles); truncate-before-mask straddle; empty 200 body -> null; `[` `]` in `-Definition`; batch dropped-ids/encoding warnings; Deployed outer catch drops release name.

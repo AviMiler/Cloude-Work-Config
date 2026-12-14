@@ -36,7 +36,8 @@ Start with `../SKILL.md` (environment, the Tfs module and its ready-made functio
 | Agent pools and agents | library-pools.md | 5 |
 | Test plans, runs, results | tests-feeds-wiki.md | 1, 2 |
 | Feeds and packages | tests-feeds-wiki.md | 3, 4 |
-| Wiki | tests-feeds-wiki.md | 5 |
+| Search / read the wiki | `tfs-wiki` skill | its SKILL.md |
+| Wiki page writes | tests-feeds-wiki.md | 5 |
 | Daily summary | `Get-TfsDailySummary` | recipes.md 2 |
 | Bulk update | recipes.md | 9 |
 | Export to CSV | recipes.md | 10 |

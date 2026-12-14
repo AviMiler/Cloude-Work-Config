@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-14: Added tfs-wiki (search and read the Hebrew TFS wiki from a local index: prefixes, final letters, endings, niqqud, several phrasings per call, read by section) and tfs-wiki-index (incremental build/refresh from the wiki git repo, optional per-page catalog written by parallel agents). Module Wiki.psm1, 31 Pester tests; unverified on the real server.
+
 - 2026-12-14: microservices-logging-placement: error is logged once at the highest point in our code that catches it (controller catch+log+rethrow when the global handler does not log or is missing); the mapping step must report whether a global handler exists and logs.
 
 - 2026-12-14: microservices-logging-placement: a try/catch not needed at its level (log-and-rethrow, or handled the same way by a higher boundary) may be removed; ask only when removal would change behavior.
