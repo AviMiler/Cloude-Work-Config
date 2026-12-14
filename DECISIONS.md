@@ -135,3 +135,10 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - **No log security.** The skill does not handle security in logs: no OWASP security events, no "data to exclude" list, no injection, truncation or flooding rules. The user said none of it is needed, after being told that detailed logs raise the risk of sensitive data (passwords, tokens, personal IDs) reaching the logs.
 - **Detailed logs at Info.** The goal is reconstructing production incidents, not debugging. Debug is off in production and cannot be turned on after the fact, so all reconstruction detail is at Info. Cost: much larger log volume.
 - **try/catch may be removed** when it is not needed at its level (only logs and rethrows, or a higher boundary already does the same handling). The agent asks the user only when removal would change the response or behavior.
+
+## tfs-wiki / tfs-wiki-index: more parallel agents (2026-12-14)
+
+**Decisions (user's request: "as many separate parallel agents as possible"):**
+- **Catalog:** n agents = about one per 50 to-do pages, between 2 and 10 (10 is roughly how many agents Claude Code runs at once). Each has a fixed `-Part i -Of n`; leftovers get up to 2 more rounds.
+- **Reading pages (tfs-wiki 4a):** one agent per candidate page, up to 6, all in one message; each returns at most 15 lines. Page text stays out of the main context (about 64k). A single short page is read directly, because an agent costs more than it saves there.
+- **Not parallel:** the search itself (one `Search-Wiki` call already takes several phrasings) and `Update-WikiIndex` (one process writes `rows.tsv` and `meta`; parallel callers would overwrite each other). If the first build is slow, the fix is a RunspacePool inside the script, not agents.

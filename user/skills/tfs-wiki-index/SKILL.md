@@ -28,7 +28,12 @@ Two layers, per wiki:
 ## C. Catalog (optional; ask the user before starting)
 Costs AI work per page: tell the user the count first (`Get-WikiCatalogTodo -Wiki '<name>' -Count`) and offer the whole wiki or one section (`-Under '/section'`, see `Get-WikiTree -Depth 2`). Sections that are searched often come first.
 
-Work in parallel agents, one per part, all launched in ONE message (for example 4 parts). Brief for agent i of n:
+Work with as many parallel agents as is useful, one per part, all launched in ONE message:
+- n = about one agent per 50 pages of the to-do count, at least 2 and at most 10 (for example 120 pages -> 3 agents, 800 pages -> 10). Fewer than 10 pages: one agent.
+- Each agent has its own fixed part (`-Part i -Of n`), so no two agents get the same page.
+- When they finish: run `Get-WikiCatalogTodo -Wiki '<name>' -Count` again. Pages left (an agent failed or stopped early): launch a new round with the same rule for n; do not resend the failed agent's brief to the others. At most 2 rounds after the first; then report what is left.
+
+Brief for agent i of n:
 - Loop: `Get-WikiCatalogTodo -Wiki '<name>' -Part i -Of n -Top 5 [-Under '/x'] | Format-List` returns Page, Chars, Headings and Text (capped at 2,500 characters).
 - Write one entry per page, then save the 5 in one call:
   `Set-WikiCatalog -Wiki '<name>' -Entries @(@{ Page = '/full/path'; Summary = '...'; Keywords = '...' }, ...)`

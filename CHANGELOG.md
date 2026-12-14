@@ -1,4 +1,5 @@
 # Changelog
+- 2026-12-14: tfs-wiki reads candidate pages in parallel agents (one per page, up to 6, section 4a); tfs-wiki-index catalog uses about one agent per 50 pages (2-10) with retry rounds.
 - 2026-12-14: tfs-wiki: answers end with a clickable link per source page (`$Base/<project>/_wiki/wikis/<wiki>?pagePath=...`); URL form unverified on the server.
 
 - 2026-12-14: Wiki.psm1: member names that look like web domains are quoted, so mailing the file as text does not turn them into links.
