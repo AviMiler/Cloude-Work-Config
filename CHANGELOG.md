@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-14: microservices-logging-placement: error is logged once at the highest point in our code that catches it (controller catch+log+rethrow when the global handler does not log or is missing); the mapping step must report whether a global handler exists and logs.
+
 - 2026-12-14: microservices-logging-placement: a try/catch not needed at its level (log-and-rethrow, or handled the same way by a higher boundary) may be removed; ask only when removal would change behavior.
 
 - 2026-12-13: microservices-logging-placement: never remove an existing try/catch except log-and-rethrow; a catch that handles the error is itself the boundary (log inside it); ask the user before removing one.

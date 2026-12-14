@@ -45,8 +45,8 @@ Most of these should come from the logging infrastructure and scopes, not be add
 
 ## Cross-cutting rules
 1. correlationId is injected automatically via logging scope / middleware and propagated across services. Do not add it manually to each call.
-2. An error is logged once, at the boundary (global exception handler or consumer). Inner layers, including outbound calls, throw or wrap without logging. When they wrap or throw, they add context to the exception (operation, entity IDs, key inputs), so the single Error line can be used to reconstruct the failure.
-3. No log-then-throw in the same place.
+2. An error is logged once, at the highest point in our code that catches it. If the global exception handler logs the error, that is the place. If it does not log, or there is none, the controller (or consumer) is that point: catch, log Error with the stack and context, then rethrow so the behavior does not change. Never let an error go unlogged. Inner layers, including outbound calls, throw or wrap without logging. When they wrap or throw, they add context to the exception (operation, entity IDs, key inputs), so the single Error line can be used to reconstruct the failure.
+3. No log-then-throw in inner layers. Log-then-throw is allowed only at the highest point from rule 2, when nothing above it logs the error.
    A catch that handles the error itself (returns a response, maps it, does not rethrow) is the boundary for that error: log it there, once, with the context. Do not delete it unless a higher boundary already does the same handling.
 4. Log the key input values and the result of every step, not just that the step ran ("order 123 status Open -> Closed, 3 lines", not "closing order").
 5. Structured logging only (key=value / JSON) with constant message templates, not string concatenation.
@@ -73,7 +73,9 @@ Split the logging work across as many parallel agents as possible (launch them i
 - Tell each agent exactly which file or process it owns, and that it must not touch anything else.
 
 Mapping step (before the parallel agents):
-1. Run one read-only agent first to map the boundaries and return a short summary: where the middleware and the global exception handler are, where the consumers/background jobs are (and who does retry and DLQ), whether correlationId and tracing are already injected, and which files already log.
+1. Run one read-only agent first to map the boundaries and return a short summary.
+   It must answer explicitly whether a global exception handler exists and whether it logs. In ASP.NET Core, search Program.cs / Startup.cs and the code for: `UseExceptionHandler`, `AddExceptionHandler` / `IExceptionHandler`, `UseMiddleware<...>` or a middleware class with `try { await _next(context) } catch`, `IExceptionFilter` / `ExceptionFilterAttribute` / `Filters.Add(` (`UseDeveloperExceptionPage` is development only and does not count). Then open the handler and check that its catch calls the logger (`LogError(ex, ...)` or similar); a handler that only returns 500 / ProblemDetails does not log. The built-in `UseExceptionHandler` logs a generic Error without business context. Report: "handler at <file>: logs / does not log / none".
+   The summary also covers: where the consumers/background jobs are (and who does retry and DLQ), whether correlationId and tracing are already injected, and which files already log.
 2. Give that summary to every file agent, so no one adds a duplicate log or skips one that no other layer will write.
 3. Files that depend on each other for the "log an error once, at the boundary" rule (for example a consumer with its retry/DLQ, or a controller with the service it calls) go to one agent as one process, not to separate file agents.
 
