@@ -204,6 +204,11 @@ Describe 'Shared index folder' {
         $r.Message | Should -Match 'Another update'
         (Update-WikiIndex).Message | Should -Be 'Index is complete.'
     }
+    It 'uses M:\ClaudeWikiIndex when CLAUDE_WIKI_INDEX is not set' {
+        Remove-Item env:CLAUDE_WIKI_INDEX
+        if (Test-Path 'M:\') { Set-ItResult -Skipped -Because 'an M: drive exists here' }
+        { Get-WikiIndexInfo } | Should -Throw '*not reachable: M:\ClaudeWikiIndex*'
+    }
     It 'says clearly when the index folder is not reachable' {
         $env:CLAUDE_WIKI_INDEX = Join-Path (Join-Path $TestDrive 'no-such-drive') 'ClaudeWikiIndex'
         { Get-WikiIndexInfo } | Should -Throw '*not reachable*'

@@ -151,3 +151,5 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - **Concurrency on a shared folder:** an exclusive `update.lock` per wiki for `Update-WikiIndex` (a second caller gets a message, no waiting); retried file replace for readers on other machines; catalog appends were already locked.
 - **Attachments:** downloaded live from the wiki git repo via a new `Invoke-Tfs -OutFile` (binary, unparsed), into `downloads\<guid>` inside the index folder (all created files stay in that folder). docx/pptx/xlsx are read with .NET zip + XML (no library); PDF and images go to Claude's Read tool and are deleted afterwards; leftovers older than 2 hours are removed.
 - **Alternative rejected:** dropping the page text from the index (search quality in Hebrew needs it).
+
+**Update (same day):** at the user's explicit request the default index root is `M:\ClaudeWikiIndex` in `Wiki.psm1` (an exception to the no-drive-letters rule); `CLAUDE_WIKI_INDEX` still overrides it, and no `setx` is needed. No silent fallback to `%LOCALAPPDATA%`: if M: is not connected the module says so, so nobody builds a private index by mistake.

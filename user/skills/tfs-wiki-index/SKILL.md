@@ -5,10 +5,10 @@ description: Build, refresh, check or extend the local search index of the TFS w
 
 # TFS wiki index: build and maintain
 
-Uses the same module as tfs-wiki: `Import-Module "$env:USERPROFILE\.claude\skills\tfs-wiki\scripts\Wiki.psm1" -Force`, run with the Git Bash `-EncodedCommand` wrapper from tfs-wiki section 2. TFS is only read. Files are written only under the index folder (`CLAUDE_WIKI_INDEX`, or `%LOCALAPPDATA%\ClaudeWikiIndex\` when it is not set); nothing else is created.
+Uses the same module as tfs-wiki: `Import-Module "$env:USERPROFILE\.claude\skills\tfs-wiki\scripts\Wiki.psm1" -Force`, run with the Git Bash `-EncodedCommand` wrapper from tfs-wiki section 2. TFS is only read. Files are written only under the index folder (`M:\ClaudeWikiIndex`, or `CLAUDE_WIKI_INDEX` when set); nothing else is created.
 
 ## Shared index
-- The team shares one index in a shared folder: each user sets the Windows user variable `CLAUDE_WIKI_INDEX` once to that folder (the user knows the path; never guess it). `Get-WikiIndexInfo` shows the folder in IndexFolder; an error "not reachable" means the drive or share is not connected: tell the user.
+- The team shares one index on the shared drive: `M:\ClaudeWikiIndex` (created on the first build). `Get-WikiIndexInfo` shows the folder in IndexFolder; an error "not reachable" means drive M: is not connected: tell the user. The variable `CLAUDE_WIKI_INDEX` points it elsewhere (only if the user asks).
 - One build serves everyone. `Update-WikiIndex` takes a lock per wiki: if another user is updating, it returns "Another update ... is running"; tell the user and do not retry in a loop. Search keeps working meanwhile.
 - The index is for search. Pages and attachments are always read from the server (tfs-wiki).
 

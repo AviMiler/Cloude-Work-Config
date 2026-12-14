@@ -2,7 +2,7 @@
 
 ## Project
 Claude Code config for the user's work computer. `user/` is copied to `~/.claude/` there. Structure and install steps: README.md. Requirements: spec.md. Decisions: DECISIONS.md.
-No org-specific details in this repo (also no user name, drive letter or real project name): use placeholders (`<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<WORK_EMAIL>`), listed in README.
+No org-specific details in this repo (also no user name, drive letter or real project name; exception: the wiki index root `M:\ClaudeWikiIndex`, at the user's request): use placeholders (`<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<WORK_EMAIL>`), listed in README.
 Skills must not create files if possible (run commands directly); needed scripts ship in the skill's `scripts/` folder.
 
 ## Work machine (standing facts)
