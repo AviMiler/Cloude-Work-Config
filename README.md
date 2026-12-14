@@ -60,7 +60,7 @@ Import-Module "$env:USERPROFILE\.claude\skills\tfs-access\scripts\Tfs.psm1" -For
 Test-TfsSetup
 ```
 הפלט קצר בכוונה: שלוש עמודות בלבד – Area, Result (PASS/FAIL/SKIP), Code – בלי שמות שרת, פרויקט או משתמש. אי אפשר להעתיק החוצה מהמחשב, לכן קוראים את הטבלה במחשב העבודה ומעבירים אליי במילים (למשל "Auth נכשל עם 401").
-3. אם Windows חוסם את הקבצים שהועתקו (מסומנים כ"הורדו מהאינטרנט") או שהרצת `Import-Module` נחסמת – להריץ `Unblock-File "$env:USERPROFILE\.claude\skills\tfs-access\scripts\*"`. לא משנים את ה-execution policy.
+3. אם Windows חוסם את הקבצים שהועתקו (מסומנים כ"הורדו מהאינטרנט") או שהרצת `Import-Module` נחסמת גם עם `-ExecutionPolicy Bypass` שבעטיפה – להריץ `Unblock-File "$env:USERPROFILE\.claude\skills\tfs-access\scripts\*"`. לא משנים את ה-execution policy.
 
 ### tfs-wiki ו-tfs-wiki-index
 - דורש את `tfs-access` מותקן ומוגדר (אותו `tfs-config.psd1`).

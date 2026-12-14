@@ -16,7 +16,8 @@ The wiki is in Hebrew and can have thousands of pages. Do NOT browse it page by 
 ## 2. How to run
 From Git Bash, exactly like tfs-access (quoted heredoc, `-EncodedCommand`, no temp .ps1, no `$HOME`). Every block starts with the import:
 ```bash
-powershell.exe -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
+$ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Import-Module "$env:USERPROFILE\.claude\skills\tfs-wiki\scripts\Wiki.psm1" -Force
 Search-Wiki -Query 'הרשאות' | Format-List
@@ -25,7 +26,8 @@ PS
 ```
 - Several calls in one block: end each with `| Format-List` (or `| Out-String`), otherwise PowerShell 5.1 merges the outputs into one table and hides fields.
 - Hebrew in the heredoc is fine (iconv converts it). Never write `\u` escapes.
-- If the shell is already PowerShell, run the code directly.
+- `-ExecutionPolicy Bypass` is required (this process only; never change the machine policy): without it the import fails with "running scripts is disabled on this system". `$ProgressPreference = 'SilentlyContinue'` stops the "Preparing modules" progress noise that arrives as CLIXML.
+- If the shell is already PowerShell, run the code directly (an already-open session under a Restricted policy cannot import the module: start `powershell.exe -ExecutionPolicy Bypass` instead).
 
 ## 3. Functions
 | Function | Does |

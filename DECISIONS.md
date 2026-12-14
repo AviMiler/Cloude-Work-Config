@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-14: tfs-access and tfs-wiki wrapper: ExecutionPolicy Bypass
+
+**Decision:** the Git Bash wrapper in tfs-access and tfs-wiki adds `-ExecutionPolicy Bypass` and `$ProgressPreference = 'SilentlyContinue'`, as sql-access already does. `Unblock-File` stays as the fallback advice.
+
+**Why:** the first tfs-wiki run on the work machine failed on `Import-Module Wiki.psm1` with "running scripts is disabled on this system" (the same failure sql-access hit), plus CLIXML progress noise. Bypass is per process; the machine policy is not changed.
+
 ## 2026-12-14: TFS wiki: local index + Hebrew-aware search, two skills, optional AI catalog
 
 **Decision:** a `tfs-wiki` skill (search and read) and a `tfs-wiki-index` skill (build, refresh, catalog) sharing one module `tfs-wiki/scripts/Wiki.psm1`. The index is a local cache of the wiki text taken from the wiki's git repo (incremental by blob id). Search is a script over normalized text with Hebrew prefix/ending patterns and scoring. An optional catalog (one Hebrew summary + keywords per page) is written by parallel agents and is tied to the page blob id.

@@ -1,4 +1,6 @@
 # Changelog
+- 2026-12-14: tfs-access and tfs-wiki wrapper: `-ExecutionPolicy Bypass` and silent progress (import failed with "running scripts is disabled" on the work machine).
+
 - 2026-12-14: Added tfs-wiki (search and read the Hebrew TFS wiki from a local index: prefixes, final letters, endings, niqqud, several phrasings per call, read by section) and tfs-wiki-index (incremental build/refresh from the wiki git repo, optional per-page catalog written by parallel agents). Module Wiki.psm1, 31 Pester tests; unverified on the real server.
 
 - 2026-12-14: microservices-logging-placement: error is logged once at the highest point in our code that catches it (controller catch+log+rethrow when the global handler does not log or is missing); the mapping step must report whether a global handler exists and logs.
