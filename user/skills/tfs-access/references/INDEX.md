@@ -61,7 +61,7 @@ Start with `../SKILL.md` (environment, the Tfs module and its ready-made functio
 - `troubleshooting.md`: 1 By status, 2 By symptom, 3 Per area, 4 Reporting, 5 What not to do
 
 ## C. Endpoint cheat sheet
-Base: `$Base`. `P` = `$Proj` (both set by importing the module from `scripts/tfs-config.psd1`). Versions per SKILL.md section 3.
+Base: `$Base`. `P` = `$Proj` (both set by importing the module from the shared config `~\.claude\tfs-config.psd1`). Versions per SKILL.md section 3.
 | Area | Method | Path |
 |---|---|---|
 | Projects | GET | `_apis/projects` |

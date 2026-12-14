@@ -6,6 +6,8 @@ BeforeAll {
     $global:Proj = 'Proj'
     # A stand-in so Wiki.psm1 does not import the real Tfs module; every test mocks it.
     function global:Invoke-Tfs { param($Path, $Method, $Body, $Ver, [switch]$Raw, $OutFile) throw "unmocked $Path" }
+    # Stand-in for the shared-config reader in Tfs.psm1 (default values only).
+    function global:Get-TfsSetting { param($Name) if ($Name -eq 'WikiIndexRoot') { return 'M:\ClaudeWikiIndex' } throw "unexpected setting $Name" }
     Import-Module $script:ModuleSrc -Force
 
     $script:Files = @{}
@@ -51,6 +53,7 @@ BeforeAll {
 AfterAll {
     Remove-Module Wiki -Force -ErrorAction SilentlyContinue
     Remove-Item function:global:Invoke-Tfs -ErrorAction SilentlyContinue
+    Remove-Item function:global:Get-TfsSetting -ErrorAction SilentlyContinue
     Remove-Item env:CLAUDE_WIKI_INDEX -ErrorAction SilentlyContinue
 }
 
@@ -204,7 +207,13 @@ Describe 'Shared index folder' {
         $r.Message | Should -Match 'Another update'
         (Update-WikiIndex).Message | Should -Be 'Index is complete.'
     }
-    It 'uses M:\ClaudeWikiIndex when CLAUDE_WIKI_INDEX is not set' {
+    It 'uses WikiIndexRoot from the shared config when CLAUDE_WIKI_INDEX is not set' {
+        Remove-Item env:CLAUDE_WIKI_INDEX
+        $script:CfgRoot = Join-Path $TestDrive 'from-config'
+        Mock -ModuleName Wiki Get-TfsSetting { $script:CfgRoot } -ParameterFilter { $Name -eq 'WikiIndexRoot' }
+        (Get-WikiIndexInfo).IndexFolder | Should -Be $script:CfgRoot
+    }
+    It 'uses M:\ClaudeWikiIndex (the config default) when CLAUDE_WIKI_INDEX is not set' {
         Remove-Item env:CLAUDE_WIKI_INDEX
         if (Test-Path 'M:\') { Set-ItResult -Skipped -Because 'an M: drive exists here' }
         { Get-WikiIndexInfo } | Should -Throw '*not reachable: M:\ClaudeWikiIndex*'

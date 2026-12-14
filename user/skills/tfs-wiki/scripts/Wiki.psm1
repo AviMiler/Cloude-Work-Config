@@ -1,5 +1,5 @@
 ﻿# Wiki.psm1: local, Hebrew-aware search index over the TFS (Azure DevOps Server 2020) wiki for Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-access skill.
-# The index lives outside the repo, per wiki, in M:\ClaudeWikiIndex (the team's shared drive; $env:CLAUDE_WIKI_INDEX overrides it), under <wikiId>\ : meta.txt, pages.tsv, catalog.tsv, content\<objectId>.md, downloads\ (attachments, deleted after use).
+# The index lives outside the repo, per wiki, in WikiIndexRoot from the shared TFS config ~\.claude\tfs-config.psd1 (default M:\ClaudeWikiIndex, the team's shared drive; $env:CLAUDE_WIKI_INDEX overrides it, for tests), under <wikiId>\ : meta.txt, pages.tsv, catalog.tsv, content\<objectId>.md, downloads\ (attachments, deleted after use).
 # The index is the map for search; pages and attachments are read live from the server.
 
 $script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-access') 'scripts') 'Tfs.psm1'
@@ -11,7 +11,6 @@ if (-not (Get-Command Invoke-Tfs -ErrorAction SilentlyContinue)) {
 $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
 $script:IndexVersion = '#wiki-index v1'
 $script:MaxAgeDays = 7
-$script:DefaultIndexRoot = 'M:\ClaudeWikiIndex'
 # Document-side Hebrew prefixes (vav, bet, kaf, lamed, mem, shin, he), up to 3 stacked: ve-she-ba...
 $script:HePrefix = '[\u05D5\u05D1\u05DB\u05DC\u05DE\u05E9\u05D4]{0,3}'
 # Hebrew suffixes after final-letter folding (yod-mem, vav-tav, he, tav, yod, vav, ...), longest first.
@@ -145,9 +144,9 @@ function Get-WikiIndexRoot {
     [OutputType([string])]
     param()
 
-    # The team's shared index (user's choice): M:\ClaudeWikiIndex. CLAUDE_WIKI_INDEX overrides it (tests, another folder).
-    $root = $script:DefaultIndexRoot
+    # WikiIndexRoot in the shared TFS config (default M:\ClaudeWikiIndex, the team's shared drive). CLAUDE_WIKI_INDEX overrides it (tests).
     if ($env:CLAUDE_WIKI_INDEX) { $root = $env:CLAUDE_WIKI_INDEX }
+    else { $root = [string](Get-TfsSetting -Name WikiIndexRoot) }
     # A shared folder (network drive) may be unreachable: say so instead of failing later on a missing path.
     $parent = Split-Path -Path $root -Parent
     if ($root -match '^[A-Za-z]:\\[^\\]+\\?$') { $parent = $root.Substring(0, 3) }
@@ -338,7 +337,7 @@ function Get-WikiProj {
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see DECISIONS.md); this is the one place Wiki.psm1 reads it.')]
     param()
 
-    if (-not $global:Proj) { throw 'The TFS project is not set: check tfs-access\scripts\tfs-config.psd1 (run Test-TfsSetup).' }
+    if (-not $global:Proj) { throw 'The TFS project is not set: check ~\.claude\tfs-config.psd1 (run Test-TfsSetup).' }
     return [string]$global:Proj
 }
 

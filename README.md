@@ -23,13 +23,13 @@ spec.md          (דרישות הפרויקט והסקילים)
 ## סקילים
 | סקיל | מה עושה |
 |---|---|
-| `tfs-access` | עבודה מול שרת ה-TFS (Azure DevOps Server) הפנימי דרך REST מ-PowerShell. מודול `scripts/Tfs.psm1` עם פונקציות מוכנות (פריטים שלי, PR, בילדים, deployments, סיכום יומי ועוד) והגדרות ב-`scripts/tfs-config.psd1` |
+| `tfs-access` | עבודה מול שרת ה-TFS (Azure DevOps Server) הפנימי דרך REST מ-PowerShell. מודול `scripts/Tfs.psm1` עם פונקציות מוכנות (פריטים שלי, PR, בילדים, deployments, סיכום יומי ועוד) והגדרות בקובץ הקונפיגורציה המשותף `%USERPROFILE%\.claude\tfs-config.psd1` |
 | `sql-access` | קריאה בלבד מ-SQL Server של הפרויקט מ-PowerShell: רשימת טבלאות ועמודות, רשימת פרוצדורות וקריאת הקוד שלהן, ושאילתת SELECT. את מחרוזת החיבור הסוכן מחפש ב-`appsettings.Development.json` (מקטע `ConnectionStrings`) כהצעה בלבד, ואם לא נמצאה הוא שואל אותך ולא יוצר קובץ. מודול קטן `scripts/Sql.psm1` |
 | `project-map` | יצירת `PROJECT_MAP.md` – מפה קצרה של הפרויקט לסוכן |
 | `microservices-logging-placement` | איפה, באיזו רמה ומה לרשום בלוגים במיקרו-שירותים |
 | `agent-orchestration` | חובה בכל משימה: הסשן הראשי רק מנהל – מפרק כל בקשה לשלבים, כל שלב סוכן נפרד, סוכנים בלתי תלויים רצים במקביל בגלים, כל שינוי נבדק על ידי סוכן בודק חדש. נטען אוטומטית ומחויב גם מ-`CLAUDE.md` (סעיף 5) |
 | `tfs-wiki` | חיפוש וקריאה בוויקי של ה-TFS (בעברית) מתוך אינדקס מקומי: מתאים קידומות (ו/ה/ב/כ/ל/מ/ש), אותיות סופיות, סיומות רבים/נקבה, ניקוד וגרש. כמה ניסוחים בקריאה אחת, קריאת דף לפי פרק. מודול `scripts/Wiki.psm1` (משתמש ב-`Tfs.psm1` של `tfs-access`) |
-| `tfs-code-search` | שאלה על קוד בריפו Git ב-TFS: מקבל שם ריפו (או חלק ממנו) ושאלה, מוריד עותק מקומי של הענף כ-zip (רק כשיש commit חדש) לתיקייה `%LOCALAPPDATA%\ClaudeCodeSearch`, ומחפש בו עם Grep/Glob/Read. עונה בעברית עם קבצים ושורות. מודול `scripts/Code.psm1` (משתמש ב-`Tfs.psm1` של `tfs-access`) |
+| `tfs-code-search` | שאלה על קוד בריפו Git ב-TFS: מקבל שם ריפו (או חלק ממנו) ושאלה, מוריד עותק מקומי של הענף כ-zip (רק כשיש commit חדש) לתיקייה `%LOCALAPPDATA%\ClaudeCodeSearch` (או `CodeCacheRoot` בקונפיגורציה המשותפת), ומחפש בו עם Grep/Glob/Read. עונה בעברית עם קבצים ושורות. מודול `scripts/Code.psm1` (משתמש ב-`Tfs.psm1` של `tfs-access`) |
 | `tfs-wiki-index` | בנייה ורענון של האינדקס (רק דפים שהשתנו יורדים שוב) וקטלוג אופציונלי: סיכום ומילות מפתח לכל דף, נכתבים על ידי סוכנים במקביל |
 | `outlook-access` | שליחה, קריאה וחיפוש מיילים דרך Outlook הקלאסי (COM) מ-PowerShell. הסקריפטים מצורפים ב-`scripts/` |
 
@@ -47,14 +47,23 @@ spec.md          (דרישות הפרויקט והסקילים)
 
 | Placeholder | מה לשים | איפה |
 |---|---|---|
-| `<TFS_HOST>` | שם השרת של ה-TFS | רק `tfs-access/scripts/tfs-config.psd1` |
-| `<COLLECTION>` | שם ה-collection (בדרך כלל `DefaultCollection`) | רק `tfs-access/scripts/tfs-config.psd1` |
-| `<PROJECT>` | שם הפרויקט ב-TFS | רק `tfs-access/scripts/tfs-config.psd1` |
+| `<TFS_HOST>` | שם השרת של ה-TFS | רק `%USERPROFILE%\.claude\tfs-config.psd1` (תבנית: `user/tfs-config.template.psd1`) |
+| `<COLLECTION>` | שם ה-collection (בדרך כלל `DefaultCollection`) | רק `%USERPROFILE%\.claude\tfs-config.psd1` |
+| `<PROJECT>` | שם הפרויקט ב-TFS | רק `%USERPROFILE%\.claude\tfs-config.psd1` |
 | `<N>` | גודל השרת (מספר repos / branches / definitions) – אופציונלי | `tfs-access/SKILL.md`, `tfs-access/references/git-and-prs.md` |
 | `<WORK_EMAIL>` | כתובת המייל בעבודה (נמען ברירת מחדל) | `outlook-access/SKILL.md`, `outlook-access/scripts/send-mail.ps1` |
 
+### קובץ הקונפיגורציה המשותף של סקילי ה-TFS
+כל סקילי ה-TFS (`tfs-access`, `tfs-wiki`, `tfs-wiki-index`, `tfs-code-search`) קוראים קובץ אחד: `%USERPROFILE%\.claude\tfs-config.psd1`. הוא **מחוץ** לתיקיות הסקילים, ולכן החלפה או עדכון של סקיל לא דורסים את כתובות השרת. ב-repo יש רק תבנית: `user/tfs-config.template.psd1`.
+- שרת: `CollectionUrl`, `Project`, `TimeoutSec`.
+- tfs-access: גודלי רשימות, זנב לוג, מצבים סגורים וכו'.
+- tfs-wiki / tfs-wiki-index: `WikiIndexRoot` (ברירת מחדל `M:\ClaudeWikiIndex`).
+- tfs-code-search: `CodeCacheRoot` (ריק = `%LOCALAPPDATA%\ClaudeCodeSearch`).
+
+**מעבר ממיקום ישן:** אם יש עדיין `skills\tfs-access\scripts\tfs-config.psd1` עם הערכים האמיתיים, להעביר אותו פעם אחת ל-`%USERPROFILE%\.claude\tfs-config.psd1` (המודול עדיין קורא את הישן, עם אזהרה, עד שמעבירים).
+
 ### הפעלה ראשונה של tfs-access
-1. ב-`tfs-access\scripts\tfs-config.psd1` להחליף את שלוש ה-placeholders. אם שם הפרויקט בעברית, לשמור את הקובץ כ-UTF-8 **with BOM** (אחרת PowerShell 5.1 יקרא אותו שגוי).
+1. להעתיק את `%USERPROFILE%\.claude\tfs-config.template.psd1` ל-`%USERPROFILE%\.claude\tfs-config.psd1` ושם להחליף את שלוש ה-placeholders. אם שם הפרויקט בעברית, לשמור את הקובץ כ-UTF-8 **with BOM** (אחרת PowerShell 5.1 יקרא אותו שגוי).
 2. להריץ ב-PowerShell:
 ```powershell
 Import-Module "$env:USERPROFILE\.claude\skills\tfs-access\scripts\Tfs.psm1" -Force
@@ -64,9 +73,9 @@ Test-TfsSetup
 3. אם Windows חוסם את הקבצים שהועתקו (מסומנים כ"הורדו מהאינטרנט") או שהרצת `Import-Module` נחסמת גם עם `-ExecutionPolicy Bypass` שבעטיפה – להריץ `Unblock-File "$env:USERPROFILE\.claude\skills\tfs-access\scripts\*"`. לא משנים את ה-execution policy.
 
 ### tfs-wiki ו-tfs-wiki-index
-- דורש את `tfs-access` מותקן ומוגדר (אותו `tfs-config.psd1`).
+- דורש את `tfs-access` מותקן, ואת הקונפיגורציה המשותפת `%USERPROFILE%\.claude\tfs-config.psd1`.
 - האינדקס משמש רק לחיפוש. הדפים והקבצים המצורפים (PDF, Word וכו') נקראים תמיד מהשרת.
-- אינדקס משותף לצוות ב-`M:\ClaudeWikiIndex` (נוצר בבנייה הראשונה). אם כונן M לא מחובר מופיעה שגיאה "not reachable". משתנה הסביבה `CLAUDE_WIKI_INDEX` מפנה לתיקייה אחרת אם צריך. תיקייה לכל ויקי; מחיקה = מחיקת התיקייה.
+- אינדקס משותף לצוות ב-`M:\ClaudeWikiIndex` (נוצר בבנייה הראשונה). אם כונן M לא מחובר מופיעה שגיאה "not reachable". `WikiIndexRoot` בקונפיגורציה המשותפת מפנה לתיקייה אחרת אם צריך. תיקייה לכל ויקי; מחיקה = מחיקת התיקייה.
 - פעם ראשונה: לבקש "תבנה אינדקס לוויקי". כל הרצה מורידה עד 400 דפים ושומרת, וממשיכים עד ש-Pending=0. אחר כך הרענון אוטומטי (כשהאינדקס בן יותר מ-7 ימים) ומהיר.
 - קטלוג (אופציונלי): "תבנה קטלוג לוויקי" – עדיף להתחיל מהפרקים שמחפשים בהם הכי הרבה.
 

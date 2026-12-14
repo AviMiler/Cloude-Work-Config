@@ -42,7 +42,7 @@ Always read the error message first: `Invoke-Tfs` throws `HTTP <code> <method> <
 | 404 on a URL that contains a variable followed by `?` | `"$id?x=1"` reads `$id?` as one variable name | write `"${id}?x=1"` |
 | Result is one very long string, `.value` is empty | PowerShell 5.1 did not parse the JSON | use `Invoke-Tfs` from the Tfs module (SKILL.md section 2) |
 | Nested properties missing in the sent JSON | depth too low | `-Depth 20` |
-| Response is HTML, not JSON | login/redirect or wrong URL | check `CollectionUrl` in `scripts/tfs-config.psd1` and the `_apis` path (run `Test-TfsSetup`) |
+| Response is HTML, not JSON | login/redirect or wrong URL | check `CollectionUrl` in `~\.claude\tfs-config.psd1` and the `_apis` path (run `Test-TfsSetup`) |
 | `The term 'az' is not recognized` | Azure CLI not installed | by design. Use REST |
 | Same call works for one project, not another | permissions per project | report; do not bypass |
 | List is shorter than expected | default page size | set `$top`, use paging (powershell-notes.md section 5) |
@@ -52,7 +52,8 @@ Always read the error message first: `Invoke-Tfs` throws `HTTP <code> <method> <
 | `ConvertFrom-Json` fails on large content | 2 MB limit on 5.1 | see powershell-notes.md section 1 |
 | `Invoke-Tfs` / `Get-Tfs...` not recognized, or `$Base`/`$Proj` empty | module not imported in this PowerShell process | start the command block with the `Import-Module` line (SKILL.md section 2) |
 | `Import-Module` blocked (execution policy, files from a download) | the policy blocks the copied `.psm1` | report it to the user and suggest `Unblock-File` on the files in `scripts\`; NEVER change the execution policy yourself |
-| Warning `Config: placeholder <...> not replaced`, or every function throws `Config: ...` | `scripts/tfs-config.psd1` still has placeholders or an invalid value | run `Test-TfsSetup`; tell the user which key (the message names it); do not guess values |
+| Warning `Config: read from the old location` | the config is still in `skills\tfs-access\scripts\` | tell the user to move it to `~\.claude\tfs-config.psd1` (it works meanwhile) |
+| Warning `Config: placeholder <...> not replaced`, or every function throws `Config: ...` | `~\.claude\tfs-config.psd1` is missing, still has placeholders or has an invalid value | run `Test-TfsSetup`; tell the user which key (the message names it); do not guess values |
 
 ## 3. Per-area problems
 Boards:

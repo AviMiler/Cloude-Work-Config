@@ -4,24 +4,27 @@ BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
     $script:ScriptsDir = Join-Path $script:RepoRoot 'user/skills/tfs-access/scripts'
     $script:ModuleSrc = Join-Path $script:ScriptsDir 'Tfs.psm1'
-    $script:ConfigSrc = Join-Path $script:ScriptsDir 'tfs-config.psd1'
+    $script:ConfigSrc = Join-Path $script:RepoRoot 'user/tfs-config.template.psd1'
     $script:SettingsFile = Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1'
     $script:TBase = 'https://tfs.test.invalid/tfs/Coll'
     $script:ValidConfig = "@{ CollectionUrl = '$($script:TBase)'; Project = 'Proj' }"
     $script:Hebrew = -join ([char[]](0x05E9, 0x05DC, 0x05D5, 0x05DD, 0x20, 0x05E2, 0x05D5, 0x05DC, 0x05DD))
 
-    # Copies the module plus the given config text into a fresh folder under TestDrive and imports it. Returns the import warnings.
+    # Copies the module into a fresh folder under TestDrive, writes the given config text (or the shipped template) to a separate
+    # config file named by CLAUDE_TFS_CONFIG, and imports the module. Returns the import warnings.
     function Import-TfsUnderTest {
         param([string]$ConfigBody = $script:ValidConfig, [switch]$UseShippedConfig)
         $dir = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $dir | Out-Null
         Copy-Item -LiteralPath $script:ModuleSrc -Destination (Join-Path $dir 'Tfs.psm1')
+        $cfgFile = Join-Path $dir 'shared-tfs-config.psd1'
         if ($UseShippedConfig) {
-            Copy-Item -LiteralPath $script:ConfigSrc -Destination (Join-Path $dir 'tfs-config.psd1')
+            Copy-Item -LiteralPath $script:ConfigSrc -Destination $cfgFile
         }
         else {
-            Set-Content -LiteralPath (Join-Path $dir 'tfs-config.psd1') -Value $ConfigBody -Encoding UTF8
+            Set-Content -LiteralPath $cfgFile -Value $ConfigBody -Encoding UTF8
         }
+        $env:CLAUDE_TFS_CONFIG = $cfgFile
         Remove-Module Tfs -Force -ErrorAction SilentlyContinue
         $output = Import-Module (Join-Path $dir 'Tfs.psm1') -Force 3>&1
         return , @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | ForEach-Object { $_.Message })
@@ -138,6 +141,7 @@ BeforeAll {
 AfterAll {
     Remove-Variable -Name TfsTestRoutes, TfsTestCalls, TfsTestGets, TfsTestWrites -Scope Global -ErrorAction SilentlyContinue
     Remove-Module Tfs -Force -ErrorAction SilentlyContinue
+    Remove-Item env:CLAUDE_TFS_CONFIG -ErrorAction SilentlyContinue
 }
 
 Describe 'Static checks' {
@@ -147,9 +151,9 @@ Describe 'Static checks' {
     }
 
     It 'ships <File> as UTF-8 BOM, CRLF and ASCII-only' -ForEach @(
-        @{ File = 'Tfs.psm1' }, @{ File = 'tfs-config.psd1' }
+        @{ File = 'user/skills/tfs-access/scripts/Tfs.psm1' }, @{ File = 'user/tfs-config.template.psd1' }
     ) {
-        $bytes = [System.IO.File]::ReadAllBytes((Join-Path $script:ScriptsDir $File))
+        $bytes = [System.IO.File]::ReadAllBytes((Join-Path $script:RepoRoot $File))
         $bytes[0..2] | Should -Be @(0xEF, 0xBB, 0xBF)
         $body = $bytes[3..($bytes.Length - 1)]
         @($body | Where-Object { $_ -gt 127 }) | Should -BeNullOrEmpty
@@ -174,12 +178,12 @@ Describe 'Static checks' {
         [regex]::Matches($text, '\b(Out-File|Set-Content|Add-Content|New-Item|Export-Csv|Write-Host|SkipCertificateCheck|ServerCertificateValidationCallback)\b') | Should -BeNullOrEmpty
     }
 
-    It 'exports exactly the 13 documented functions and nothing else' {
+    It 'exports exactly the 14 documented functions and nothing else' {
         $null = Import-TfsUnderTest
         $m = Get-Module Tfs
         @($m.ExportedFunctions.Keys | Sort-Object) | Should -Be @(
             'Find-TfsRepo', 'Get-TfsBuildFailure', 'Get-TfsCommits', 'Get-TfsDailySummary', 'Get-TfsDeployed',
-            'Get-TfsItem', 'Get-TfsMyItems', 'Get-TfsPR', 'Get-TfsTree', 'Invoke-Tfs', 'New-TfsItem', 'Set-TfsItem', 'Test-TfsSetup')
+            'Get-TfsItem', 'Get-TfsMyItems', 'Get-TfsPR', 'Get-TfsSetting', 'Get-TfsTree', 'Invoke-Tfs', 'New-TfsItem', 'Set-TfsItem', 'Test-TfsSetup')
         @($m.ExportedVariables.Keys) | Should -BeNullOrEmpty
         @($m.ExportedAliases.Keys) | Should -BeNullOrEmpty
     }
@@ -192,7 +196,7 @@ Describe 'Config loading' {
     It 'warns once on the shipped placeholder config and names the first placeholder with a relative path only' {
         $warnings = Import-TfsUnderTest -UseShippedConfig
         $warnings.Count | Should -Be 1
-        "$($warnings[0])" | Should -BeLike '*placeholder <TFS_HOST> not replaced (key CollectionUrl) in scripts\tfs-config.psd1*'
+        "$($warnings[0])" | Should -BeLike '*placeholder <TFS_HOST> not replaced (key CollectionUrl) in the file named in CLAUDE_TFS_CONFIG*'
         "$($warnings[0])" | Should -Not -Match ([regex]::Escape($TestDrive))
     }
 
@@ -259,12 +263,82 @@ Describe 'Config loading' {
         @{ Name = 'a CollectionUrl that is not a URL'; Body = "@{ CollectionUrl = 'not a url'; Project = 'P' }"; Expect = '*CollectionUrl*' }
         @{ Name = 'a missing Project'; Body = "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll' }"; Expect = '*Project*' }
         @{ Name = 'an empty ClosedStates list'; Body = "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll'; Project = 'P'; ClosedStates = @() }"; Expect = '*ClosedStates*' }
+        @{ Name = 'a non-string WikiIndexRoot'; Body = "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll'; Project = 'P'; WikiIndexRoot = 5 }"; Expect = '*WikiIndexRoot*' }
+        @{ Name = 'an empty WikiIndexRoot'; Body = "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll'; Project = 'P'; WikiIndexRoot = '' }"; Expect = '*WikiIndexRoot*' }
         @{ Name = 'a placeholder inside an array value'; Body = "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll'; Project = 'P'; ClosedStates = @('Closed', '<STATE>') }"; Expect = '*placeholder <STATE>*' }
     ) {
         $warnings = Import-TfsUnderTest -ConfigBody $Body
         $warnings.Count | Should -Be 1
         { Get-TfsMyItems } | Should -Throw $Expect
         Get-Variable -Name Base -Scope Global -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Shared config location' {
+    BeforeEach {
+        $script:SavedProfile = $env:USERPROFILE
+        $script:Home2 = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path (Join-Path $script:Home2 '.claude') -Force | Out-Null
+        $script:Mod2 = Join-Path $script:Home2 'mod'
+        New-Item -ItemType Directory -Path $script:Mod2 | Out-Null
+        Copy-Item -LiteralPath $script:ModuleSrc -Destination (Join-Path $script:Mod2 'Tfs.psm1')
+        Remove-Item env:CLAUDE_TFS_CONFIG -ErrorAction SilentlyContinue
+        $env:USERPROFILE = $script:Home2
+        Remove-Module Tfs -Force -ErrorAction SilentlyContinue
+    }
+    AfterEach {
+        $env:USERPROFILE = $script:SavedProfile
+        Remove-Module Tfs -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'reads %USERPROFILE%\.claude\tfs-config.psd1 when CLAUDE_TFS_CONFIG is not set' {
+        Set-Content -LiteralPath (Join-Path $script:Home2 '.claude/tfs-config.psd1') -Value "@{ CollectionUrl = 'https://shared.test.invalid/tfs/C'; Project = 'Shared' }" -Encoding UTF8
+        $w = @(Import-Module (Join-Path $script:Mod2 'Tfs.psm1') -Force 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        $w.Count | Should -Be 0
+        $global:Proj | Should -Be 'Shared'
+    }
+
+    It 'prefers the shared file over a copy left in the old scripts folder' {
+        Set-Content -LiteralPath (Join-Path $script:Home2 '.claude/tfs-config.psd1') -Value "@{ CollectionUrl = 'https://shared.test.invalid/tfs/C'; Project = 'Shared' }" -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $script:Mod2 'tfs-config.psd1') -Value "@{ CollectionUrl = 'https://old.test.invalid/tfs/C'; Project = 'Old' }" -Encoding UTF8
+        $null = Import-Module (Join-Path $script:Mod2 'Tfs.psm1') -Force 3>&1
+        $global:Proj | Should -Be 'Shared'
+    }
+
+    It 'still reads the old scripts\tfs-config.psd1, with one warning to move it' {
+        Set-Content -LiteralPath (Join-Path $script:Mod2 'tfs-config.psd1') -Value "@{ CollectionUrl = 'https://old.test.invalid/tfs/C'; Project = 'Old' }" -Encoding UTF8
+        $w = @(Import-Module (Join-Path $script:Mod2 'Tfs.psm1') -Force 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        $w.Count | Should -Be 1
+        "$($w[0].Message)" | Should -BeLike '*old location*~\.claude\tfs-config.psd1*'
+        $global:Proj | Should -Be 'Old'
+    }
+
+    It 'names only ~\.claude\tfs-config.psd1, never the real folder, when no config exists' {
+        $w = @(Import-Module (Join-Path $script:Mod2 'Tfs.psm1') -Force 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        "$($w[0].Message)" | Should -BeLike '*file not found: ~\.claude\tfs-config.psd1*'
+        "$($w[0].Message)" | Should -Not -Match ([regex]::Escape($script:Home2))
+    }
+}
+
+Describe 'Get-TfsSetting' {
+    AfterEach { Remove-Module Tfs -Force -ErrorAction SilentlyContinue }
+
+    It 'returns a value from the file, and the default for a key the file leaves out' {
+        $null = Import-TfsUnderTest -ConfigBody "@{ CollectionUrl = 'https://tfs.test.invalid/tfs/Coll'; Project = 'P'; WikiIndexRoot = 'X:\Idx' }"
+        Get-TfsSetting -Name WikiIndexRoot | Should -Be 'X:\Idx'
+        Get-TfsSetting -Name CodeCacheRoot | Should -Be ''
+        Get-TfsSetting -Name TimeoutSec | Should -Be 100
+    }
+
+    It 'returns local defaults while the server part is broken, but throws the config error for Project' {
+        $null = Import-TfsUnderTest -UseShippedConfig
+        Get-TfsSetting -Name WikiIndexRoot | Should -Be 'M:\ClaudeWikiIndex'
+        { Get-TfsSetting -Name Project } | Should -Throw '*placeholder*'
+    }
+
+    It 'throws for an unknown name' {
+        $null = Import-TfsUnderTest
+        { Get-TfsSetting -Name NoSuchKey } | Should -Throw '*unknown setting NoSuchKey*'
     }
 }
 

@@ -7,6 +7,8 @@ BeforeAll {
     $global:Base = 'https://tfs.example/tfs/Coll'
     # A stand-in so Code.psm1 does not import the real Tfs module; every test mocks it.
     function global:Invoke-Tfs { param($Path, $Method, $Body, $Ver, [switch]$Raw, $OutFile, $TimeoutSec) throw "unmocked $Path" }
+    # Stand-in for the shared-config reader in Tfs.psm1 (default values only).
+    function global:Get-TfsSetting { param($Name) if ($Name -eq 'CodeCacheRoot') { return '' } throw "unexpected setting $Name" }
     Import-Module $script:ModuleSrc -Force
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -51,7 +53,26 @@ BeforeAll {
 AfterAll {
     Remove-Module Code -Force -ErrorAction SilentlyContinue
     Remove-Item function:global:Invoke-Tfs -ErrorAction SilentlyContinue
+    Remove-Item function:global:Get-TfsSetting -ErrorAction SilentlyContinue
     Remove-Item env:CLAUDE_CODE_CACHE -ErrorAction SilentlyContinue
+}
+
+Describe 'Cache folder' {
+    BeforeEach { Remove-Item env:CLAUDE_CODE_CACHE -ErrorAction SilentlyContinue }
+
+    It 'uses CodeCacheRoot from the shared config when it is set' {
+        Mock -ModuleName Code Get-TfsSetting { 'X:\CodeCache' } -ParameterFilter { $Name -eq 'CodeCacheRoot' }
+        InModuleScope Code { Get-CodeCacheRoot } | Should -Be 'X:\CodeCache'
+    }
+
+    It 'falls back to LOCALAPPDATA\ClaudeCodeSearch when CodeCacheRoot is empty' {
+        $saved = $env:LOCALAPPDATA
+        try {
+            $env:LOCALAPPDATA = Join-Path $TestDrive 'lad'
+            InModuleScope Code { Get-CodeCacheRoot } | Should -Be (Join-Path (Join-Path $TestDrive 'lad') 'ClaudeCodeSearch')
+        }
+        finally { $env:LOCALAPPDATA = $saved }
+    }
 }
 
 Describe 'Sync-CodeRepo' {

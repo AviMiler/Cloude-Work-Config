@@ -68,7 +68,7 @@ catch { "Create work item: not allowed or invalid (see error code)" }
 - Then read states for the types in use (boards.md section 2).
 
 ## 6. Known about this server (verified by a full read test, 2026-11-15)
-- Azure DevOps Server 2020 (max API 6.0). Collection and project are set in `scripts/tfs-config.psd1`. Windows PowerShell 5.1.
+- Azure DevOps Server 2020 (max API 6.0). Collection and project are set in the shared config `~\.claude\tfs-config.psd1`. Windows PowerShell 5.1.
 - Windows integrated authentication works. 528 read probes: 415 OK, 0 permission denials, 24 not available, 22 failures (all explained by wrong version, wrong path, team setup, or script bugs).
 - The exact working version of each endpoint is in `references/verified.md`.
 - Write permissions have NOT been verified. Treat every write as untested until it succeeds once with the user's approval.

@@ -167,3 +167,15 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - Per-user local folder, not the shared M: drive: code changes often, each user reads their own branch, and Grep on a network drive is slow.
 
 **Consequences:** the snapshot is a file-creation exception to SR5 (like the wiki index), limited to the cache folder. `Invoke-Tfs` gained `-TimeoutSec` for the long download (900 s). Paths over 259 characters are skipped and reported (PowerShell 5.1). Unverified on the real server.
+
+## TFS skills: one shared config file outside the skill folders (2026-12-14)
+
+**Question (user's request):** put order in the TFS skills with a separate config file that all of them read.
+
+**Decision:**
+- One file, `%USERPROFILE%\.claude\tfs-config.psd1`, read by `Tfs.psm1`; tfs-wiki and tfs-code-search read their settings through the new `Get-TfsSetting -Name` (they already load `Tfs.psm1`). Sections: server (`CollectionUrl`, `Project`, `TimeoutSec`), tfs-access limits, `WikiIndexRoot` (default `M:\ClaudeWikiIndex`, moved out of `Wiki.psm1`), `CodeCacheRoot` (empty = `%LOCALAPPDATA%\ClaudeCodeSearch`).
+- **Outside the skill folders, and the repo ships only `user/tfs-config.template.psd1`.** Copying `user/` to `~/.claude/` or replacing a skill folder can no longer overwrite the real server values, which removes the backup step from every mail. A file named `tfs-config.psd1` inside `user/` was rejected for the same reason.
+- **Migration:** if the shared file is missing, the old `skills\tfs-access\scripts\tfs-config.psd1` is still read, with one warning to move it. The shared file wins when both exist.
+- `Get-TfsSetting` returns built-in defaults while the server part of the config is invalid, so a local setting (index folder) still works; it throws the config error only for `CollectionUrl` / `Project`.
+- Messages name the file only as `~\.claude\tfs-config.psd1` (or "the file named in CLAUDE_TFS_CONFIG"), never the real folder (same rule as before).
+- `CLAUDE_TFS_CONFIG`, `CLAUDE_WIKI_INDEX` and `CLAUDE_CODE_CACHE` stay as overrides for tests only; users set folders in the config file.

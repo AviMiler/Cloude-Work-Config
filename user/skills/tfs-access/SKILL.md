@@ -12,7 +12,7 @@ Before working on an area, READ the reference file listed for it in section 6. D
 - Server: on-premises Azure DevOps Server 2020 (maximum API version 6.0; 7.0 fails). Verified by a full read test on 2026-11-15.
 - Read access verified in ALL areas (528 probes, 0 permission denials). Write access is NOT verified.
 - Size of this server: about <N> Git repos, <N> TFVC branches, <N> build and release definitions. ALWAYS limit lists (`$top`, `Select-Object -First N`, filters). Never dump a full list.
-- Collection URL and project: set once in `scripts/tfs-config.psd1` (the only place with these values). Importing the module (section 2) loads it and sets `$Base` (collection URL) and `$Proj` (project name) for raw snippets. Never print them.
+- Collection URL and project: set once in the shared config `~\.claude\tfs-config.psd1` (`%USERPROFILE%\.claude\tfs-config.psd1`, outside the skill folders; one file for every TFS skill, the only place with these values; template: `~\.claude\tfs-config.template.psd1`). Importing the module (section 2) loads it and sets `$Base` (collection URL) and `$Proj` (project name) for raw snippets. Never print them.
 - Shell: Windows PowerShell 5.1 (not 7). Use the `Tfs` module (section 2): ready-made functions, and `Invoke-Tfs`, which wraps `Invoke-WebRequest` against `_apis` endpoints.
 - `az` CLI is NOT installed. NO internet access. Never suggest installing or downloading anything from outside.
 - Authentication: Windows integrated auth (`-UseDefaultCredentials`). No token. The agent has exactly the logged-in user's permissions.
@@ -41,7 +41,7 @@ PS
 - Never `powershell -File ...` with a temp file, and never `$HOME` (wrong drive, exit 127). Inside the PowerShell code use `$env:USERPROFILE`.
 - Keep one block under about 10,000 characters (the command line limit is about 32,000 after the UTF-16 and base64 growth). Split bigger jobs into several calls.
 - If the shell is already PowerShell (no bash), run the code directly, without the wrapper.
-First time on a machine (or when something fails): run `Test-TfsSetup`. It prints only Area, Result (PASS/FAIL/SKIP) and Code, never names. If Config is FAIL, the placeholders in `scripts/tfs-config.psd1` were not replaced: tell the user, do not guess values.
+First time on a machine (or when something fails): run `Test-TfsSetup`. It prints only Area, Result (PASS/FAIL/SKIP) and Code, never names. If Config is FAIL, the shared config `~\.claude\tfs-config.psd1` is missing or still has placeholders: tell the user, do not guess values.
 
 Ready-made functions (output is small objects with only the needed fields; every list takes `-Top`, default and hard cap come from the config):
 | Function | Does |

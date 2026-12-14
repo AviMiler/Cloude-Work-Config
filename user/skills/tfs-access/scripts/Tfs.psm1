@@ -1,6 +1,11 @@
-﻿# Tfs.psm1: read-mostly REST access to the internal Azure DevOps Server (TFS 2020, API 6.0) for Windows PowerShell 5.1; settings come from tfs-config.psd1.
+﻿# Tfs.psm1: read-mostly REST access to the internal Azure DevOps Server (TFS 2020, API 6.0) for Windows PowerShell 5.1; settings come from the shared config file.
+# The shared config (one file for every TFS skill: tfs-access, tfs-wiki, tfs-wiki-index, tfs-code-search) lives OUTSIDE the skill folders,
+# in %USERPROFILE%\.claude\tfs-config.psd1, so replacing a skill folder never overwrites the real server values.
+# $env:CLAUDE_TFS_CONFIG (a full path) overrides it. The old location scripts\tfs-config.psd1 is still read, with a warning, until the file is moved.
 
-$script:ConfigFileShown = 'scripts\tfs-config.psd1'
+$script:ConfigFileName = 'tfs-config.psd1'
+$script:ConfigFileShown = '~\.claude\tfs-config.psd1'
+$script:ConfigPath = $null
 $script:Defaults = @{
     DefaultTop                 = 20
     MaxTop                     = 200
@@ -11,7 +16,12 @@ $script:Defaults = @{
     DeployedDefaultDefinitions = 3
     DeployedMaxDefinitions     = 10
     TimeoutSec                 = 100
+    # tfs-wiki / tfs-wiki-index: the team's shared index folder.
+    WikiIndexRoot              = 'M:\ClaudeWikiIndex'
+    # tfs-code-search: the local code snapshot folder; empty means %LOCALAPPDATA%\ClaudeCodeSearch.
+    CodeCacheRoot              = ''
 }
+$script:PathKeys = @('WikiIndexRoot', 'CodeCacheRoot')
 $script:NumericKeys = @('DefaultTop', 'MaxTop', 'LogTailLines', 'MaxLogTailLines', 'SummaryHours', 'DeployedDefaultDefinitions', 'DeployedMaxDefinitions', 'TimeoutSec')
 $script:MaxAtLeastDefault = @(
     @('MaxTop', 'DefaultTop'),
@@ -70,6 +80,38 @@ function Get-TfsConfigProblem {
             return "Config: key ClosedStates must be a list of non-empty strings in $shown"
         }
     }
+    foreach ($key in $script:PathKeys) {
+        if ($Merged[$key] -isnot [string]) { return "Config: key $key must be a string (a folder path) in $shown" }
+    }
+    if ([string]::IsNullOrWhiteSpace($Merged.WikiIndexRoot)) { return "Config: key WikiIndexRoot must not be empty in $shown" }
+    return $null
+}
+
+function Get-TfsConfigPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    # Sets $script:ConfigFileShown to a name that never contains the user's folder. Returns the file to read, or $null when none exists.
+    if ($env:CLAUDE_TFS_CONFIG) {
+        $script:ConfigFileShown = 'the file named in CLAUDE_TFS_CONFIG'
+        if (Test-Path -LiteralPath $env:CLAUDE_TFS_CONFIG) { return $env:CLAUDE_TFS_CONFIG }
+        return $null
+    }
+    $script:ConfigFileShown = '~\.claude\tfs-config.psd1'
+    # Not $home: PowerShell variable names ignore case, and $HOME is read-only.
+    $profileDir = $env:USERPROFILE
+    if (-not $profileDir) { $profileDir = $HOME }
+    if ($profileDir) {
+        $shared = Join-Path (Join-Path $profileDir '.claude') $script:ConfigFileName
+        if (Test-Path -LiteralPath $shared) { return $shared }
+    }
+    $old = Join-Path $PSScriptRoot $script:ConfigFileName
+    if (Test-Path -LiteralPath $old) {
+        $script:ConfigFileShown = 'skills\tfs-access\scripts\tfs-config.psd1 (old location)'
+        Write-Warning 'Config: read from the old location skills\tfs-access\scripts\tfs-config.psd1. Move it to ~\.claude\tfs-config.psd1 so a skill update never overwrites it.'
+        return $old
+    }
     return $null
 }
 
@@ -84,11 +126,12 @@ function Import-TfsConfig {
     $script:Proj = $null
     $script:HostName = $null
     $script:ConfigError = $null
-    $path = Join-Path $PSScriptRoot 'tfs-config.psd1'
+    $path = Get-TfsConfigPath
+    $script:ConfigPath = $path
     $problem = $null
     $user = $null
-    if (-not (Test-Path -LiteralPath $path)) {
-        $problem = "Config: file not found: $($script:ConfigFileShown)"
+    if (-not $path) {
+        $problem = "Config: file not found: $($script:ConfigFileShown) (copy tfs-config.template.psd1 from ~\.claude there and fill it in)"
     }
     else {
         try { $user = Import-PowerShellDataFile -LiteralPath $path }
@@ -123,6 +166,29 @@ function Assert-TfsConfig {
     [OutputType([void])]
     param()
     if ($script:ConfigError) { throw $script:ConfigError }
+}
+
+function Get-TfsSetting {
+    <#
+.SYNOPSIS
+Returns one value from the shared TFS config (~\.claude\tfs-config.psd1), for the other TFS skills.
+.DESCRIPTION
+The file value when the config loaded, otherwise the built-in default (so local-only settings such as WikiIndexRoot still work while the server part of the config is broken). Throws for an unknown name.
+.PARAMETER Name
+A config key, for example WikiIndexRoot, CodeCacheRoot, TimeoutSec, DefaultTop.
+.EXAMPLE
+Get-TfsSetting -Name WikiIndexRoot
+#>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param([Parameter(Mandatory)][string]$Name)
+
+    if ($script:Cfg -and $script:Cfg.ContainsKey($Name)) { return $script:Cfg[$Name] }
+    if ($Name -eq 'CollectionUrl' -or $Name -eq 'Project') {
+        if ($script:ConfigError) { throw $script:ConfigError }
+    }
+    if ($script:Defaults.ContainsKey($Name)) { return $script:Defaults[$Name] }
+    throw "Config: unknown setting $Name"
 }
 
 #endregion Config
@@ -1320,4 +1386,4 @@ try {
 catch { Write-Verbose 'Console output encoding could not be set' }
 Import-TfsConfig
 
-Export-ModuleMember -Function Invoke-Tfs, Get-TfsMyItems, Get-TfsItem, Find-TfsRepo, Get-TfsPR, Get-TfsCommits, Get-TfsBuildFailure, Get-TfsDeployed, Get-TfsDailySummary, Test-TfsSetup, New-TfsItem, Set-TfsItem, Get-TfsTree
+Export-ModuleMember -Function Invoke-Tfs, Get-TfsMyItems, Get-TfsItem, Find-TfsRepo, Get-TfsPR, Get-TfsCommits, Get-TfsBuildFailure, Get-TfsDeployed, Get-TfsDailySummary, Test-TfsSetup, New-TfsItem, Set-TfsItem, Get-TfsTree, Get-TfsSetting

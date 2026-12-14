@@ -1,6 +1,6 @@
 ﻿# Code.psm1: local snapshot of a TFS (Azure DevOps Server 2020) Git repository, for searching its code with the agent's own tools (Grep, Glob, Read). Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-access skill.
 # A snapshot is one branch (optionally one folder) at one commit, downloaded as a zip over REST and extracted under
-# %LOCALAPPDATA%\ClaudeCodeSearch ($env:CLAUDE_CODE_CACHE overrides it): <repo>\<branch key>\ meta.txt and src\ (the code).
+# CodeCacheRoot from the shared TFS config ~\.claude\tfs-config.psd1 (empty = %LOCALAPPDATA%\ClaudeCodeSearch; $env:CLAUDE_CODE_CACHE overrides it, for tests): <repo>\<branch key>\ meta.txt and src\ (the code).
 # TFS is only read. Nothing is written outside the cache folder.
 
 $script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-access') 'scripts') 'Tfs.psm1'
@@ -23,7 +23,7 @@ function Get-CodeProj {
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Tfs.psm1 publishes the project name as $global:Proj on purpose (see DECISIONS.md); this is the one place Code.psm1 reads it.')]
     param()
 
-    if (-not $global:Proj) { throw 'The TFS project is not set: check tfs-access\scripts\tfs-config.psd1 (run Test-TfsSetup).' }
+    if (-not $global:Proj) { throw 'The TFS project is not set: check ~\.claude\tfs-config.psd1 (run Test-TfsSetup).' }
     return [string]$global:Proj
 }
 
@@ -33,6 +33,9 @@ function Get-CodeCacheRoot {
     param()
 
     if ($env:CLAUDE_CODE_CACHE) { return $env:CLAUDE_CODE_CACHE }
+    # CodeCacheRoot in the shared TFS config; empty means the per-user default below.
+    $configured = [string](Get-TfsSetting -Name CodeCacheRoot)
+    if ($configured.Trim()) { return $configured }
     $base = $env:LOCALAPPDATA
     if (-not $base) { $base = [IO.Path]::GetTempPath() }
     return (Join-Path $base 'ClaudeCodeSearch')
@@ -345,7 +348,7 @@ function Get-CodeLink {
         [string]$Branch
     )
 
-    if (-not $global:Base) { throw 'The TFS collection URL is not set: check tfs-access\scripts\tfs-config.psd1.' }
+    if (-not $global:Base) { throw 'The TFS collection URL is not set: check ~\.claude\tfs-config.psd1.' }
     $snap = @(Get-CodeCache | Where-Object { $_.Repo -eq $Repo -and (-not $Branch -or $_.Branch -eq $Branch) })
     if ($snap.Count -eq 0) { throw "No local snapshot of '$Repo'. Run Sync-CodeRepo first." }
     $s = $snap[0]
