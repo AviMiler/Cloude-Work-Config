@@ -61,7 +61,7 @@ function Get-TfsConfigProblem {
         }
     }
     if ($User.CollectionUrl.TrimEnd('/') -notmatch '^https?://[^/<>\s]+/') {
-        return "Config: key CollectionUrl must look like https://host/path in $shown"
+        return "Config: key CollectionUrl must be a full address (scheme, host, path) in $shown"
     }
     foreach ($key in $script:NumericKeys) {
         $v = $Merged[$key]
