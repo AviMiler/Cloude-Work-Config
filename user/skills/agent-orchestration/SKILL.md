@@ -63,7 +63,7 @@ Goal: <one sentence: what to produce>
 Context: <only the facts it needs: paths, names, results of earlier agents - trimmed>
 Scope: you may read <...>; you may change ONLY <files>; do not touch anything else.
 Rules: internal network only, no installs, no new files unless the task is to create them,
-       no commit/push. <skill to use, e.g. "use the tfs-access skill" if relevant>
+       no commit/push. <skill to use, e.g. "use the tfs-boards skill" if relevant>
 Done when: <the check that proves it worked: command, test, condition>
 Return (max 15 lines): result first; changed files; `file:line` refs; problems/risks.
        No code dumps, no full file contents, no long logs.

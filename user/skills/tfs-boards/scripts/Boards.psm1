@@ -1,4 +1,4 @@
-# Boards.psm1: Azure DevOps Server (TFS 2020) work items for Windows PowerShell 5.1: my items, one item, item tree, create and update (dry run unless -Commit). Uses Invoke-Tfs from the tfs-core skill.
+﻿# Boards.psm1: Azure DevOps Server (TFS 2020) work items for Windows PowerShell 5.1: my items, one item, item tree, create and update (dry run unless -Commit). Uses Invoke-Tfs from the tfs-core skill.
 
 $script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-core') 'scripts') 'Tfs.psm1'
 if (-not (Get-Command Invoke-Tfs -ErrorAction SilentlyContinue)) {
