@@ -165,7 +165,7 @@ function Invoke-TfsPatch {
 .SYNOPSIS
 Creates a work item. Dry run by default (validateOnly, nothing saved); -Commit really creates it and returns what was stored.
 .DESCRIPTION
-Fields are given by reference name (for example Microsoft.VSTS.Common.Priority). -ParentId links the new item to its parent. With -Commit the item is created only if ShouldProcess agrees (so -WhatIf still only validates). The safety protocol in SKILL.md (show the plan, wait for approval) still applies; this function cannot enforce it.
+Fields are given by reference name (for example Microsoft.VSTS.Common.Priority). -ParentId links the new item to its parent. With -Commit the item is created only if ShouldProcess agrees (so -WhatIf still only validates). The safety protocol in the skill file (show the plan, wait for approval) still applies; this function cannot enforce it.
 .EXAMPLE
 New-TfsItem -Type Task -Title 'Write tests' -ParentId 1234
 .EXAMPLE
@@ -247,7 +247,7 @@ function New-TfsItem {
 .SYNOPSIS
 Changes one work item. Dry run by default (shows old and new values, validateOnly); -Commit applies it and returns the stored values with a per-field Match.
 .DESCRIPTION
--Fields maps reference names to new values; a $null value removes the field. -AddTag merges tags into the current ones. System.Tags in -Fields replaces the whole tag string. -ExpectedRev adds a test of the revision so a concurrent edit is rejected. One item per call. The safety protocol in SKILL.md (show the plan, wait for approval) still applies.
+-Fields maps reference names to new values; a $null value removes the field. -AddTag merges tags into the current ones. System.Tags in -Fields replaces the whole tag string. -ExpectedRev adds a test of the revision so a concurrent edit is rejected. One item per call. The safety protocol in the skill file (show the plan, wait for approval) still applies.
 .EXAMPLE
 Set-TfsItem -Id 1234 -Fields @{ 'System.State' = 'Active' }
 .EXAMPLE
