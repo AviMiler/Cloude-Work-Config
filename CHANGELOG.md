@@ -1,4 +1,5 @@
 # Changelog
+- 2026-12-15: sql-access: removed the step that asked the user to paste a procedure's text (AskUserQuestion); the source is read with `Get-SqlDefinition`.
 - 2026-12-14: All shipped scripts (Tfs, Code, Wiki, Sql, send-mail): no text that mail turns into links (quoted member names, `System.Id` built by concatenation, SQL `[name]`, Code.psm1 temp names `download.zip.tmp` / `src_new`). 269 Pester tests pass; PSSA unchanged.
 - 2026-12-14: TFS skills: one shared config file `%USERPROFILE%\.claude\tfs-config.psd1` for tfs-access, tfs-wiki, tfs-wiki-index and tfs-code-search, outside the skill folders (a skill update no longer overwrites the server values). New keys `WikiIndexRoot`, `CodeCacheRoot`; new `Get-TfsSetting`; repo holds only `user/tfs-config.template.psd1`; the old `scripts\tfs-config.psd1` is still read with a warning. 269 Pester tests pass (pwsh 7 on Linux; 5.1 on the work machine unverified).
 - 2026-12-14: Project rule (repo CLAUDE.md, spec SR12): skills and instructions split work into as many small parallel sub-agent tasks as possible; token cost does not matter, only time and the small context window.
