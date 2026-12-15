@@ -23,7 +23,6 @@ spec.md          (דרישות הפרויקט והסקילים)
 ## סקילים
 | סקיל | מה עושה |
 |---|---|
-| `tfs-access` | עבודה מול שרת ה-TFS (Azure DevOps Server) הפנימי דרך REST מ-PowerShell. מודול `scripts/Tfs.psm1` עם פונקציות מוכנות (פריטים שלי, PR, בילדים, deployments, סיכום יומי ועוד) והגדרות בקובץ הקונפיגורציה המשותף `%USERPROFILE%\.claude\tfs-config.psd1` |
 | `sql-access` | קריאה בלבד מ-SQL Server של הפרויקט מ-PowerShell: רשימת טבלאות ועמודות, רשימת פרוצדורות וקריאת הקוד שלהן, ושאילתת SELECT. את מחרוזת החיבור הסוכן מחפש ב-`appsettings.Development.json` (מקטע `ConnectionStrings`) כהצעה בלבד, ואם לא נמצאה הוא שואל אותך ולא יוצר קובץ. מודול קטן `scripts/Sql.psm1` |
 | `project-map` | יצירת `PROJECT_MAP.md` – מפה קצרה של הפרויקט לסוכן |
 | `microservices-logging-placement` | איפה, באיזו רמה ומה לרשום בלוגים במיקרו-שירותים |

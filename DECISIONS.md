@@ -190,3 +190,13 @@ Removed at the user's request. Live references (README, spec WF6, agent-orchestr
 - SQL in Sql.psm1: `s.[name]` instead of `s.name` (same T-SQL).
 - Code.psm1 files: `download.zip.tmp` and `src_new` (were `download.zip`, `src.new`).
 - `DECISIONS.md` in attribute text reworded to "the DECISIONS file".
+
+## tfs-access skill deleted; to be split into small skills (2026-12-15)
+
+**Decision (user):** the `tfs-access` skill is removed. It was too comprehensive (one SKILL.md plus 11 reference files and a 1,400-line `Tfs.psm1` covering Boards, Git, PRs, Builds, Releases, Library, Pools, Tests, Feeds, Wiki). The user wants several small skills instead.
+
+**To do:**
+- Add a dedicated skill for Boards access (work items, queries, fields) as the first of the small skills.
+- Split the other areas (Git and PRs, Builds, Releases, ...) into their own small skills later, one per area.
+
+**Known effect:** `tfs-wiki`, `tfs-wiki-index` and `tfs-code-search` import `Tfs.psm1` from the deleted skill and do not work until the shared TFS module has a new home. `tests/tfs-access`, the shared config template and spec.md still mention it. The old files stay in git history.
