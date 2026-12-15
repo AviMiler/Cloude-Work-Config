@@ -197,7 +197,7 @@ Describe 'Helpers' {
 Describe 'Static checks' {
     It 'is clean under PSScriptAnalyzer with the 5.1 compatibility rules' {
         if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Set-ItResult -Skipped -Because 'PSScriptAnalyzer not installed' }
-        $settings = Join-Path $script:RepoRoot 'tests/tfs-access/PSScriptAnalyzerSettings.psd1'
+        $settings = Join-Path $script:RepoRoot 'tests/tfs-core/PSScriptAnalyzerSettings.psd1'
         $issues = @(Invoke-ScriptAnalyzer -Path $script:ModuleSrc -Settings $settings)
         ($issues | ForEach-Object { "$($_.RuleName) L$($_.Line): $($_.Message)" }) -join "`n" | Should -BeNullOrEmpty
     }

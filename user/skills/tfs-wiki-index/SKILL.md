@@ -21,7 +21,7 @@ Two layers, per wiki:
 1. `Get-Wiki | Format-List`: if there are several wikis, ask the user which ones (each is indexed separately with `-Wiki <name>`).
 2. `Update-WikiIndex -Wiki '<name>' | Format-List`. Set the Bash tool timeout to 300000 ms. One call downloads up to 400 pages or runs up to 240 seconds, then saves.
 3. While `Pending > 0`, run the same command again (each run continues where the last one stopped). Report progress to the user in one line per run.
-4. `Failed > 0`: show `FirstError` and see `tfs-access/references/troubleshooting.md`. Failed pages stay pending and are retried on the next run.
+4. `Failed > 0`: show `FirstError` and see `tfs-core/references/troubleshooting.md`. Failed pages stay pending and are retried on the next run.
 5. Finish with `Get-WikiIndexInfo | Format-List` and report Pages and Pending.
 
 ## B. Refresh

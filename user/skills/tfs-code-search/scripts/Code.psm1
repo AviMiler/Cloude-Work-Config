@@ -1,11 +1,11 @@
-﻿# Code.psm1: local snapshot of a TFS (Azure DevOps Server 2020) Git repository, for searching its code with the agent's own tools (Grep, Glob, Read). Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-access skill.
+﻿# Code.psm1: local snapshot of a TFS (Azure DevOps Server 2020) Git repository, for searching its code with the agent's own tools (Grep, Glob, Read). Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-core skill.
 # A snapshot is one branch (optionally one folder) at one commit, downloaded as a zip over REST and extracted under
 # CodeCacheRoot from the shared TFS config ~\.claude\tfs-config.psd1 (empty = %LOCALAPPDATA%\ClaudeCodeSearch; $env:CLAUDE_CODE_CACHE overrides it, for tests): <repo>\<branch key>\ meta.txt and src\ (the code).
 # TFS is only read. Nothing is written outside the cache folder.
 
-$script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-access') 'scripts') 'Tfs.psm1'
+$script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-core') 'scripts') 'Tfs.psm1'
 if (-not (Get-Command Invoke-Tfs -ErrorAction SilentlyContinue)) {
-    if (-not (Test-Path -LiteralPath $script:TfsModule)) { throw 'Code.psm1 needs the tfs-access skill next to it (skills\tfs-access\scripts\Tfs.psm1)' }
+    if (-not (Test-Path -LiteralPath $script:TfsModule)) { throw 'Code.psm1 needs the tfs-core skill next to it (skills\tfs-core\scripts\Tfs.psm1)' }
     Import-Module $script:TfsModule -Global
 }
 

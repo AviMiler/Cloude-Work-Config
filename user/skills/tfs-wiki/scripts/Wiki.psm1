@@ -1,10 +1,10 @@
-﻿# Wiki.psm1: local, Hebrew-aware search index over the TFS (Azure DevOps Server 2020) wiki for Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-access skill.
+﻿# Wiki.psm1: local, Hebrew-aware search index over the TFS (Azure DevOps Server 2020) wiki for Windows PowerShell 5.1. Uses Invoke-Tfs from the tfs-core skill.
 # The index lives outside the repo, per wiki, in WikiIndexRoot from the shared TFS config ~\.claude\tfs-config.psd1 (default M:\ClaudeWikiIndex, the team's shared drive; $env:CLAUDE_WIKI_INDEX overrides it, for tests), under <wikiId>\ : meta.txt, pages.tsv, catalog.tsv, content\<objectId>.md, downloads\ (attachments, deleted after use).
 # The index is the map for search; pages and attachments are read live from the server.
 
-$script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-access') 'scripts') 'Tfs.psm1'
+$script:TfsModule = Join-Path (Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'tfs-core') 'scripts') 'Tfs.psm1'
 if (-not (Get-Command Invoke-Tfs -ErrorAction SilentlyContinue)) {
-    if (-not (Test-Path -LiteralPath $script:TfsModule)) { throw 'Wiki.psm1 needs the tfs-access skill next to it (skills\tfs-access\scripts\Tfs.psm1)' }
+    if (-not (Test-Path -LiteralPath $script:TfsModule)) { throw 'Wiki.psm1 needs the tfs-core skill next to it (skills\tfs-core\scripts\Tfs.psm1)' }
     Import-Module $script:TfsModule -Global
 }
 
