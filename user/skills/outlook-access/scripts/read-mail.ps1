@@ -7,6 +7,8 @@
     [ValidateSet("Inbox","Sent")][string]$Folder = "Inbox",
     [switch]$FullBody,
     [switch]$ListOnly,                 # headers only (subject, sender, date), no body
+    [string]$Date = "",                # one calendar day, format yyyy-MM-dd (only mails received that day)
+    [switch]$CountOnly,                # print only how many mails match (ignores -Count)
     [string]$SaveAttachmentsTo = ""
 )
 
@@ -32,15 +34,23 @@ try {
     $items.Sort("[ReceivedTime]", $true)   # newest first
     $cutoff = if ($Days -gt 0) { (Get-Date).AddDays(-$Days) } else { $null }
 
+    $dayEnd = $null
+    if ($Date) {
+        $cutoff = [datetime]::ParseExact($Date, "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+        $dayEnd = $cutoff.AddDays(1)
+    }
+
     $shown = 0
     foreach ($m in $items) {
-        if ($shown -ge $Count) { break }
+        if (-not $CountOnly -and $shown -ge $Count) { break }
         if ($m.Class -ne 43) { continue }                       # 43 = regular mail item
         if ($cutoff -and $m.ReceivedTime -lt $cutoff) { break } # sorted newest first, so stop
+        if ($dayEnd -and $m.ReceivedTime -ge $dayEnd) { continue }
         if ($UnreadOnly -and -not $m.UnRead) { continue }
         if ($SenderContains -and ($m.SenderName -notlike "*$SenderContains*") -and ($m.SenderEmailAddress -notlike "*$SenderContains*")) { continue }
 
         $shown++
+        if ($CountOnly) { continue }
         Write-Output "=============================="
         Write-Output "[$shown] Subject : $($m.Subject)"
         Write-Output "From    : $($m.SenderName) <$($m.SenderEmailAddress)>"
@@ -64,7 +74,8 @@ try {
             }
         }
     }
-    if ($shown -eq 0) { Write-Output "No matching mails found" }
+    if ($CountOnly) { Write-Output "Count: $shown" }
+    elseif ($shown -eq 0) { Write-Output "No matching mails found" }
 }
 catch {
     Write-Error "FAILED: $($_.Exception.Message)"

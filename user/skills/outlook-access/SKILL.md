@@ -35,7 +35,7 @@ Works through the classic Outlook installed on this machine, using the user's si
 
 ## General rules
 
-1. Do not run free-form PowerShell against Outlook. Use only the two scripts below
+1. Do not run free-form PowerShell against Outlook. Use only the two scripts below. Counting or filtering by day is done with `read-mail.ps1 -Date yyyy-MM-dd [-CountOnly]`, never with an inline `-Command` (bash expands `$vars` and eats `\`, so it fails with "The term '=' is not recognized") and never with a temp .ps1
 2. If a script fails, report the exact error message and stop. Do not retry in a loop
 3. Pass subject, body and keywords directly as command parameters. Do not create temporary files. If Hebrew shows as literal `?` characters or mojibake (not merely reversed order), report the exact problem and stop (see "Hebrew content")
 4. Do not create files. Run the two ready-made scripts in `scripts/` (next to this SKILL.md) directly. Never write, rewrite or recreate them, and never write a temporary .ps1/.txt to run a command
@@ -124,6 +124,10 @@ From a specific sender: -SenderContains "name" -Count 5
 Full body of the single best match: -Keywords "word" -Count 1 -FullBody
 
 Sent mail: -Folder Sent -Keywords "word" -Days 60
+
+One calendar day: -Date 2016-07-17 (format yyyy-MM-dd)
+
+How many mails (count only, no text): -Date 2016-07-17 -CountOnly   (or -Days 7 -CountOnly)
 
 Save attachments (only when the user asks): -Keywords "word" -Count 1 -SaveAttachmentsTo "C:\temp\attachments"
 
