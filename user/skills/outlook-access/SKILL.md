@@ -39,7 +39,7 @@ Works through the classic Outlook installed on this machine, using the user's si
 2. If a script fails, report the exact error message and stop. Do not retry in a loop
 3. Pass subject, body and keywords directly as command parameters. Do not create temporary files. If Hebrew shows as literal `?` characters or mojibake (not merely reversed order), report the exact problem and stop (see "Hebrew content")
 4. Do not create files. Run the two ready-made scripts in `scripts/` (next to this SKILL.md) directly. Never write, rewrite or recreate them, and never write a temporary .ps1/.txt to run a command
-5. `<SCRIPTS_DIR>` below = the `scripts` folder next to this SKILL.md, normally `C:\Users\<user>\.claude\skills\outlook-access\scripts`. Use the full absolute path in the command
+5. `<SCRIPTS_DIR>` below = the `scripts` SUBFOLDER next to this SKILL.md: `C:\Users\<user>\.claude\skills\outlook-access\scripts` (replace `<user>` with the real Windows user name). The scripts are NOT directly inside `outlook-access`: a path like `...\outlook-access\read-mail.ps1` (without `scripts\`) is wrong. Use the full absolute path in the command. If a script "does not exist", list the `scripts` folder to find the right path and retry once with it. NEVER create or recreate a script file to work around it
 6. A long, multi-line or generated body (for example built from another skill's output) is sent by calling `send-mail.ps1` in-process with `&` inside the same PowerShell block, with `-Body $body`. Never via a temp file, and never by squeezing a multi-line body into a bash-quoted `-File` argument. Example: `tfs-boards/references/recipes.md` section 13
 
 =====================================================
