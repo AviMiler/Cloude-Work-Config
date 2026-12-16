@@ -130,7 +130,7 @@ function Get-TfsCommits {
 
 <#
 .SYNOPSIS
-Lists the files a commit changed: ChangeType and Path, only real files (folder entries are skipped). A merge commit usually has none: compare the branch commits with the diffs API instead (see section 2 of the git-and-prs reference).
+Lists the files a commit changed: ChangeType and Path, only real files (folder entries are skipped). -Sha may be the 8-character Sha from Get-TfsCommits (7 to 40 characters): a short one is resolved against the last 500 commits of -Branch (default branch if omitted); the API itself needs 40 characters. A merge commit usually has none: compare the branch commits with the diffs API instead (see section 2 of the git-and-prs reference).
 .EXAMPLE
 Get-TfsCommitChanges -Repo svc -Sha 0123abcd -Top 50
 #>
@@ -140,14 +140,25 @@ function Get-TfsCommitChanges {
     param(
         [Parameter(Mandatory)][string]$Repo,
         [Parameter(Mandatory)][string]$Sha,
+        [string]$Branch,
         [int]$Top = 0
     )
 
     Assert-TfsConfig
     $ctx = Get-TfsContext
     Assert-TfsSafeSegment -Value $Repo -Name '-Repo'
-    Assert-TfsSafeSegment -Value $Sha -Name '-Sha'
+    Assert-TfsSafeSegment -Value $Branch -Name '-Branch'
+    if ($Sha -notmatch '^[0-9a-fA-F]{7,40}$') { throw '-Sha must be 7 to 40 hex characters' }
     $n = Get-TfsTop -Top $Top
+    if ($Sha.Length -lt 40) {
+        $q = ''
+        if ($Branch) { $q = 'searchCriteria.itemVersion.version=' + [uri]::EscapeDataString($Branch) + '&' }
+        $q += 'searchCriteria.$top=500'
+        $list = Invoke-Tfs -Path ($ctx.Proj + '/_apis/git/repositories/' + [uri]::EscapeDataString($Repo) + '/commits?' + $q)
+        $hit = @($list.value | Where-Object { ([string]$_.commitId).StartsWith($Sha, [System.StringComparison]::OrdinalIgnoreCase) })
+        if ($hit.Count -ne 1) { throw "-Sha $Sha matched $($hit.Count) of the last 500 commits; pass the full 40-character sha or -Branch" }
+        $Sha = [string]$hit[0].commitId
+    }
     $resp = Invoke-Tfs -Path ($ctx.Proj + '/_apis/git/repositories/' + [uri]::EscapeDataString($Repo) + '/commits/' + [uri]::EscapeDataString($Sha) + '/changes?$top=' + $n)
     $rows = foreach ($ch in @($resp.'changes')) {
         $item = $ch.'item'

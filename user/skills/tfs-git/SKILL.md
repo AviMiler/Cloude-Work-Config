@@ -9,7 +9,7 @@ Read only by default. Server, auth and shared safety rules are in `tfs-core` (ci
 To ask what a repo's code does or to search inside it, use `tfs-code-search`.
 
 ## Run
-From Git Bash, as in tfs-core (quoted heredoc, `-EncodedCommand`, no temp .ps1). Every block starts with the imports:
+From Git Bash, as in tfs-core (quoted heredoc, `-EncodedCommand`, no temp .ps1) and ALWAYS with `-ExecutionPolicy Bypass`: a plain `powershell -Command 'Import-Module ...'` fails with "running scripts is disabled". Every block starts with the imports:
 ```powershell
 Import-Module "$env:USERPROFILE\.claude\skills\tfs-core\scripts\Tfs.psm1" -Force
 Import-Module "$env:USERPROFILE\.claude\skills\tfs-git\scripts\Git.psm1" -Force
@@ -22,7 +22,7 @@ Find-TfsRepo -Name '*billing*' | Format-Table
 | `Find-TfsRepo [-Name '*x*'] [-Top N]` | Name, Id, DefaultBranch (wildcard filter, sorted) |
 | `Get-TfsPR [-Repo r] [-Status active\|completed\|abandoned\|all] [-TargetBranch b] [-Top N]` | Id, Title, Repo, Source, Target, Status, IsDraft, Created, MergeStatus. `-Active` = `-Status active`. Project-wide without `-Repo` |
 | `Get-TfsCommits -Repo r [-Branch b] [-Top N] [-Author]` | Sha (8), Comment (first line), Date; `-Author` adds the author display name (only when the task needs it). Default branch without `-Branch` |
-| `Get-TfsCommitChanges -Repo r -Sha s [-Top N]` | ChangeType, Path of the real files a commit changed (folders skipped). A merge commit returns none: see the merge-commit note in the reference, section 2 |
+| `Get-TfsCommitChanges -Repo r -Sha s [-Branch b] [-Top N]` | `-Sha` may be the 8-character one from `Get-TfsCommits` (resolved against the last 500 commits; the raw API needs 40). ChangeType, Path of the real files a commit changed (folders skipped). A merge commit returns none: see the merge-commit note in the reference, section 2 |
 
 Everything else (branches, files, diffs, PR threads, creating PRs, linking) is raw REST through `Invoke-Tfs`: see `references/git-and-prs.md` (read only the section needed).
 

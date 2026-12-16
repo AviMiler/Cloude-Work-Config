@@ -236,4 +236,19 @@ Describe 'Get-TfsCommits -Author and Get-TfsCommitChanges' {
         $r[0].Path | Should -Be '/src/A.cs'
         $r[0].ChangeType | Should -Be 'edit'
     }
+
+    It 'resolves a short sha against the commit list and sends the full 40-character sha' {
+        $full = 'a51429291510aca092b0d35c9d0ebc9dad358f54'
+        $script:Reply = [pscustomobject]@{ value = @([pscustomobject]@{ commitId = $full }); changes = @() }
+        $null = Get-TfsCommitChanges -Repo 'svc' -Sha 'a5142929'
+        $script:Calls.Count | Should -Be 2
+        $script:Calls[0].Path | Should -Be 'Proj/_apis/git/repositories/svc/commits?searchCriteria.$top=500'
+        $script:Calls[1].Path | Should -Be "Proj/_apis/git/repositories/svc/commits/$full/changes?`$top=20"
+    }
+
+    It 'throws on a non-hex sha and when a short sha matches no commit' {
+        { Get-TfsCommitChanges -Repo 'svc' -Sha 'zz' } | Should -Throw '*hex*'
+        $script:Reply = [pscustomobject]@{ value = @() }
+        { Get-TfsCommitChanges -Repo 'svc' -Sha 'a5142929' } | Should -Throw '*matched 0*'
+    }
 }
