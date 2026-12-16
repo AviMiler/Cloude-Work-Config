@@ -22,15 +22,21 @@ Create a branch (WRITE): POST `$Proj/_apis/git/repositories/<repo>/refs` with `@
 ## 2. Commits, files, diffs
 ```powershell
 $q = "$Proj/_apis/git/repositories/<repo>"
-Invoke-Tfs "$q/commits/<sha>"                       # one commit
-(Invoke-Tfs "$q/commits/<sha>/changes").changes     # files changed
+Invoke-Tfs "$q/commits/<sha>"                       # one commit (author, committer, parents)
+Get-TfsCommitChanges -Repo <repo> -Sha <sha>        # real files only: ChangeType, Path
 (Invoke-Tfs "$q/items?scopePath=/src&recursionLevel=OneLevel&versionDescriptor.version=<branch>").value | Select-Object path, isFolder
-Invoke-Tfs "$q/items?path=/src/file.cs&versionDescriptor.version=<branch>&includeContent=true&`$format=text" -Raw
+Invoke-Tfs "$q/items?path=/src/file.cs&versionDescriptor.version=<branch>&includeContent=true&`$format=text" -Raw   # plain text, NOT JSON: do not ConvertFrom-Json
+Invoke-Tfs "$q/items/src/file.cs?versionType=commit&version=<sha>&`$format=text" -Raw   # file at a commit: path IN the url
 Invoke-Tfs "$q/diffs/commits?baseVersion=<a>&targetVersion=<b>&baseVersionType=branch&targetVersionType=branch"
 ```
 - Commit filters (add to `Get-TfsCommits`-style URL `$q/commits?`): `searchCriteria.author=`, `searchCriteria.fromDate=2026-11-01`, `searchCriteria.toDate=`, `searchCriteria.itemPath=/src/file.cs`, `searchCriteria.$skip=20`. In a double-quoted string write `searchCriteria.`$top`.
 - `recursionLevel`: None, OneLevel, Full (Full on a large repo is slow). Add `&versionDescriptor.versionType=branch|tag|commit`. Binary files: `-OutFile`.
 - Diff result: `aheadCount`, `behindCount`, `changes` (changeType add, edit, delete, rename). For a file content diff, read both versions and compare locally.
+- Raw `/commits/<sha>/changes`: each `changes[].item` is an OBJECT (`path`, `objectId`, `gitObjectType`, `isFolder`), not a string, and folders (`tree`) are listed too; the file is the `blob` entry. Use `Get-TfsCommitChanges`.
+- A file at a commit: `items?path=..&versionDescriptor.version=<sha>` gives 404 (TF401175, version descriptor not resolved) unless `&versionDescriptor.versionType=commit` is added. The working form is the path in the url: `items/<encoded path>?versionType=commit&version=<sha>`.
+- `-Raw` with `$format=text` returns the file content as a string (can be 10,000+ characters). Never pipe it to `ConvertFrom-Json`.
+- Merge commit: a "Merged PR" commit is often byte-identical to its parent (empty diff, no changes). Take the real diff between the base (the develop commit before the PR) and the head: `diffs/commits?baseVersion=<base>&targetVersion=<head>&baseVersionType=commit&targetVersionType=commit`; `aheadCount` = commits on the branch, `behindCount` 0 means the branch was cut at the base.
+- Author, committer and `changeCounts` are in the raw `commits` JSON. `Get-TfsCommits` hides them unless `-Author`. If a property of a parsed commit comes back empty, re-fetch with `-Raw`, run `ConvertFrom-Json` yourself and read the member with quotes (`$c.'author'.'name'`).
 - Work items of a commit: `.../commits/<sha>/workitems` returns 404 on this server, do not use it; read the PR work items instead (section 3) or the work item with relations.
 - Changing files through the API is error-prone: use local `git`.
 

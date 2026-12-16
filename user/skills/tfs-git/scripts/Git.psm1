@@ -88,9 +88,11 @@ function Get-TfsPR {
 
 <#
 .SYNOPSIS
-Lists recent commits of a repository (default branch unless -Branch): Sha (8 chars), Comment (first line), Date.
+Lists recent commits of a repository (default branch unless -Branch): Sha (8 chars), Comment (first line), Date. With -Author also Author (display name only, no email); use it only when the task needs the author.
 .EXAMPLE
 Get-TfsCommits -Repo svc -Branch feature/x -Top 5
+.EXAMPLE
+Get-TfsCommits -Repo svc -Top 5 -Author
 #>
 function Get-TfsCommits {
     [CmdletBinding()]
@@ -98,7 +100,8 @@ function Get-TfsCommits {
     param(
         [Parameter(Mandatory)][string]$Repo,
         [string]$Branch,
-        [int]$Top = 0
+        [int]$Top = 0,
+        [switch]$Author
     )
 
     Assert-TfsConfig
@@ -115,14 +118,49 @@ function Get-TfsCommits {
         if ($sha.Length -gt 8) { $sha = $sha.Substring(0, 8) }
         $line = ([string]$c.comment -split '\r?\n')[0].Trim()
         if ($line.Length -gt 200) { $line = $line.Substring(0, 200) }
-        [pscustomobject][ordered]@{
+        $row = [ordered]@{
             Sha     = $sha
             Comment = $line
-            Date    = Format-TfsDate -Value $c.committer.'date'
+            Date    = Format-TfsDate -Value $c.'committer'.'date'
+        }
+        if ($Author) { $row['Author'] = [string]$c.'author'.'name' }
+        [pscustomobject]$row
+    }
+}
+
+<#
+.SYNOPSIS
+Lists the files a commit changed: ChangeType and Path, only real files (folder entries are skipped). A merge commit usually has none: compare the branch commits with the diffs API instead (see section 2 of the git-and-prs reference).
+.EXAMPLE
+Get-TfsCommitChanges -Repo svc -Sha 0123abcd -Top 50
+#>
+function Get-TfsCommitChanges {
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)][string]$Repo,
+        [Parameter(Mandatory)][string]$Sha,
+        [int]$Top = 0
+    )
+
+    Assert-TfsConfig
+    $ctx = Get-TfsContext
+    Assert-TfsSafeSegment -Value $Repo -Name '-Repo'
+    Assert-TfsSafeSegment -Value $Sha -Name '-Sha'
+    $n = Get-TfsTop -Top $Top
+    $resp = Invoke-Tfs -Path ($ctx.Proj + '/_apis/git/repositories/' + [uri]::EscapeDataString($Repo) + '/commits/' + [uri]::EscapeDataString($Sha) + '/changes?$top=' + $n)
+    $rows = foreach ($ch in @($resp.'changes')) {
+        $item = $ch.'item'
+        if ($null -eq $item) { continue }
+        if ($item.'isFolder' -eq $true -or [string]$item.'gitObjectType' -eq 'tree') { continue }
+        [pscustomobject][ordered]@{
+            ChangeType = [string]$ch.'changeType'
+            Path       = [string]$item.'path'
         }
     }
+    @($rows) | Select-Object -First $n
 }
 
 #endregion Git
 
-Export-ModuleMember -Function Find-TfsRepo, Get-TfsPR, Get-TfsCommits
+Export-ModuleMember -Function Find-TfsRepo, Get-TfsPR, Get-TfsCommits, Get-TfsCommitChanges

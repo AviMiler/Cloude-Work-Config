@@ -21,7 +21,8 @@ Find-TfsRepo -Name '*billing*' | Format-Table
 |---|---|
 | `Find-TfsRepo [-Name '*x*'] [-Top N]` | Name, Id, DefaultBranch (wildcard filter, sorted) |
 | `Get-TfsPR [-Repo r] [-Status active\|completed\|abandoned\|all] [-TargetBranch b] [-Top N]` | Id, Title, Repo, Source, Target, Status, IsDraft, Created, MergeStatus. `-Active` = `-Status active`. Project-wide without `-Repo` |
-| `Get-TfsCommits -Repo r [-Branch b] [-Top N]` | Sha (8), Comment (first line), Date. Default branch without `-Branch` |
+| `Get-TfsCommits -Repo r [-Branch b] [-Top N] [-Author]` | Sha (8), Comment (first line), Date; `-Author` adds the author display name (only when the task needs it). Default branch without `-Branch` |
+| `Get-TfsCommitChanges -Repo r -Sha s [-Top N]` | ChangeType, Path of the real files a commit changed (folders skipped). A merge commit returns none: see the merge-commit note in the reference, section 2 |
 
 Everything else (branches, files, diffs, PR threads, creating PRs, linking) is raw REST through `Invoke-Tfs`: see `references/git-and-prs.md` (read only the section needed).
 
