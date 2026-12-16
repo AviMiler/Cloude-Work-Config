@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$To = "<WORK_EMAIL>",
+    [string]$To = "",
     [Parameter(Mandatory = $true)][string]$Subject,
     [Parameter(Mandatory = $true)][string]$Body,
     [string[]]$Attachments = @()
@@ -15,7 +15,18 @@ if (-not $Subject -or -not $Body) {
 try {
     $outlook = New-Object -ComObject Outlook.Application
     $mail = $outlook.CreateItem(0)
+    # No recipient (or an unfilled <PLACEHOLDER>): use the signed-in user's own mailbox
+    if (-not $To -or $To -match '[<>]') {
+        $me = $outlook.Session.CurrentUser.AddressEntry
+        $exu = $me.GetExchangeUser()
+        if ($exu) { $To = $exu.'PrimarySmtpAddress' } else { $To = $me.'Address' }
+    }
     $mail.'To' = $To
+    if (-not $mail.Recipients.ResolveAll()) {
+        $bad = @($mail.Recipients | Where-Object { -not $_.Resolved } | ForEach-Object { $_.'Address' }) -join ', '
+        Write-Error "FAILED: Outlook could not resolve recipient(s): $bad (pass a full address with -To)"
+        exit 1
+    }
     $mail.Subject = $Subject
     $mail.Body = $Body
     foreach ($file in $Attachments) {

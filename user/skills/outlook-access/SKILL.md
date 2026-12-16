@@ -55,7 +55,7 @@ PART 1: SENDING MAIL
 ## Script: send-mail.ps1
 
 Ready-made file: `scripts/send-mail.ps1`. Parameters:
-- `-To` (default: <WORK_EMAIL>)
+- `-To` (default: the signed-in Outlook user's own mailbox, resolved by the script; pass a full address if Outlook reports an unresolved recipient)
 - `-Subject` (required)
 - `-Body` (required)
 - `-Attachments` (optional, list of file paths)
