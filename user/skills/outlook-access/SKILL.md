@@ -181,6 +181,7 @@ Outlook security prompt appears
 
 Hebrew shows as literal ? characters or mojibake (reversed order alone is only a display limit, see "Hebrew content")
   Cause: Encoding is lost between the shell and PowerShell, or the scripts are not UTF-8 with BOM.
+  Also happens when the agent wrote its own temp .ps1 (no BOM, no `[Console]::OutputEncoding = UTF8`): every Hebrew letter prints as `?`. That is the improvised script's fault, not Outlook's. Do not write such a script: use `read-mail.ps1` (it sets UTF-8 and ships with a BOM), e.g. `-Days 1 -ListOnly -Count 15`.
   Action: Report the problem and stop. Do not rewrite the scripts; the user re-copies them from the config repo (they ship as UTF-8 with BOM).
 
 Search returns nothing although the mail exists
