@@ -2,15 +2,18 @@
     [string]$To = "",
     [Parameter(Mandatory = $true)][string]$Subject,
     [Parameter(Mandatory = $true)][string]$Body,
-    [string[]]$Attachments = @()
+    [string[]]$Attachments = @(),
+    [switch]$Send
 )
 
-# Behaviour:
-#  - mail to the user himself (no -To, or every recipient resolves to his own mailbox): SENT at once,
-#    subject gets the prefix "[Claude]" and the mail gets the Outlook category "Claude"
-#    (an Outlook rule on that prefix/category can file it into a folder)
-#  - mail to anyone else: only a DRAFT is saved in Drafts (not sent). Names (people or groups) are
-#    resolved like Ctrl+K in Outlook, so a name or a partial name is enough in -To (separate with ;)
+# Behaviour (sending is blocked by default):
+#  - no -Send: ONLY a DRAFT is saved in Drafts, for every recipient. Nothing is sent
+#  - -Send: allowed ONLY when every recipient is the user himself; it then sends at once with the
+#    subject prefix "[Claude]" and the Outlook category "Claude" (an Outlook rule can file it into a folder).
+#    Use -Send only after the user explicitly approved sending that mail
+#  - any recipient other than the user: NEVER sent, even with -Send. Only a draft; the user sends it himself
+#  - names (people or groups) are resolved like Ctrl+K in Outlook, so a name or a partial name is
+#    enough in -To (separate several with ;)
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
@@ -63,13 +66,19 @@ try {
     if ($allSelf) {
         $mail.Subject = "[Claude] " + $Subject
         $mail.Categories = "Claude"
-        $mail.Send()
-        Write-Output "OK: mail sent to yourself ($mySmtp), tagged [Claude]"
     }
     else {
         $mail.Subject = $Subject
+    }
+
+    if ($Send -and $allSelf) {
+        $mail.Send()
+        Write-Output "OK: mail SENT to yourself ($mySmtp), tagged [Claude]"
+    }
+    else {
         $mail.Save()
-        Write-Output "OK: DRAFT saved in Drafts, NOT sent. To: $names"
+        if ($Send) { Write-Output "OK: DRAFT saved in Drafts, NOT sent (sending to others is blocked). To: $names" }
+        else { Write-Output "OK: DRAFT saved in Drafts, NOT sent. To: $names" }
     }
 }
 catch {

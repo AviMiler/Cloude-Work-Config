@@ -48,18 +48,20 @@ PART 1: SENDING MAIL
 
 ## Sending rules
 
-1. Two cases, decided by who the recipient is (the script checks it, not you):
-   - To the user himself (no -To, or his own address): sent at once, no approval. The script adds the prefix `[Claude]` to the subject and the Outlook category `Claude`, so the user can tell it came from Claude and file it with an Outlook rule (on the prefix or the category) into a folder. Do not add the prefix yourself
-   - To anyone else (person or group): NEVER sent. The script only saves a DRAFT in Drafts. Tell the user the draft is waiting in Drafts for him to review and send
-2. For another person or a group, pass the name in `-To` as the user said it (a first name, a full name, a group name). The script resolves it the way Ctrl+K does in Outlook (address book, people and distribution groups). Several recipients: separate with `;`. Do not guess an email address
-3. If the result says the name could not be resolved or is ambiguous, report that to the user and ask for a fuller name. Do not retry with guessed names
-4. No CC or BCC unless the user asks
+1. NEVER send a mail without the user's explicit approval. By default the script only saves a DRAFT in Drafts, to everyone including the user himself. This is the normal way: after it, tell the user the draft is waiting in Drafts
+2. To another person or a group: sending is blocked in the script itself, even with `-Send`. Only a draft is possible, and the user sends it himself. Never look for another way to send (no other script, no COM code, no other tool)
+3. Send to the user himself only when he explicitly asked to send ("send it to me") AND the call carries `-Send`. The script then adds the prefix `[Claude]` and the category `Claude` (so an Outlook rule can file it into a folder). Do not add the prefix yourself. A permission prompt appears for `-Send`: that is the approval, do not work around it
+4. Pass the name in `-To` as the user said it (a first name, a full name, a group name). The script resolves it the way Ctrl+K does in Outlook (address book, people and distribution groups). Several recipients: separate with `;`. Do not guess an email address
+5. If the result says the name could not be resolved or is ambiguous, report that to the user and ask for a fuller name. Do not retry with guessed names
+6. If the result line does not contain `DRAFT` or `SENT`, the installed script is an old version: tell the user to re-copy `send-mail.ps1` from the config repo and stop
+7. No CC or BCC unless the user asks
 
 
 ## Script: send-mail.ps1
 
 Ready-made file: `scripts/send-mail.ps1`. Parameters:
 - `-To` (default: the signed-in Outlook user's own mailbox. Otherwise a name of a person or group, or a full address; `;` between several)
+- `-Send` (switch; only to the user himself, only after his explicit approval; without it everything is a draft)
 - `-Subject` (required)
 - `-Body` (required)
 - `-Attachments` (optional, list of file paths)
@@ -67,15 +69,16 @@ Ready-made file: `scripts/send-mail.ps1`. Parameters:
 ## How to send
 
 1. Compose the subject and body (Hebrew by default)
-2. Do not ask for approval (to himself it is sent, to others only a draft is saved):
+2. Save a draft (default, no approval needed because nothing is sent):
 
 powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -Subject "the subject" -Body "the body"
 
-To another person or group (draft only), or with attachments:
+To another person or group (always only a draft), or with attachments:
 
 powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -To "a name as the user said it" -Subject "the subject" -Body "the body" -Attachments "C:\temp\file.txt"
 
-3. Report the result line to the user. Success prints `OK: mail sent to yourself ...` or `OK: DRAFT saved in Drafts, NOT sent. To: ...`
+3. Only when the user explicitly asked to send to himself, add `-Send` to the first command.
+4. Report the result line to the user. It starts with `OK: DRAFT saved in Drafts, NOT sent` or `OK: mail SENT to yourself`
 
 No temporary files are created.
 

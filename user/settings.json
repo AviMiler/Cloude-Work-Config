@@ -117,6 +117,7 @@
       "WebSearch"
     ],
     "ask": [
+      "Bash(*send-mail.ps1*-Send*)",
       "Bash(npm install:*)",
       "Bash(npm i:*)",
       "Bash(npm add:*)",
