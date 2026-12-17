@@ -12,6 +12,7 @@
 #    subject prefix "[Claude]" and the Outlook category "Claude" (an Outlook rule can file it into a folder).
 #    Use -Send only after the user explicitly approved sending that mail
 #  - any recipient other than the user: NEVER sent, even with -Send. Only a draft; the user sends it himself
+#  - after saving a draft it prints a line "DRAFT LINK: outlook:<id>" (opens the draft in classic Outlook)
 #  - names (people or groups) are resolved like Ctrl+K in Outlook, so a name or a partial name is
 #    enough in -To (separate several with ;)
 
@@ -77,8 +78,10 @@ try {
     }
     else {
         $mail.Save()
+        $link = "outlook:" + $mail.'EntryID'
         if ($Send) { Write-Output "OK: DRAFT saved in Drafts, NOT sent (sending to others is blocked). To: $names" }
         else { Write-Output "OK: DRAFT saved in Drafts, NOT sent. To: $names" }
+        Write-Output "DRAFT LINK: $link"
     }
 }
 catch {

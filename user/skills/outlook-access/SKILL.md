@@ -78,7 +78,7 @@ To another person or group (always only a draft), or with attachments:
 powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -To "a name as the user said it" -Subject "the subject" -Body "the body" -Attachments "C:\temp\file.txt"
 
 3. Only when the user explicitly asked to send to himself, add `-Send` to the first command.
-4. Report the result line to the user. It starts with `OK: DRAFT saved in Drafts, NOT sent` or `OK: mail SENT to yourself`
+4. As soon as the draft is created, give the user the `DRAFT LINK: outlook:...` line from the script output, on its own line, right at the start of your answer (the link opens the draft in classic Outlook). Then the result line. It starts with `OK: DRAFT saved in Drafts, NOT sent` or `OK: mail SENT to yourself`
 
 No temporary files are created.
 
