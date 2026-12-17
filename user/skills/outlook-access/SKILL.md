@@ -9,15 +9,14 @@ Works through the classic Outlook installed on this machine, using the user's si
 
 ## Environment
 
-- This agent runs directly on the user's work computer, the same machine where "my mail" (<MY_MAIL>, the user's own mailbox) lives in Outlook. The address is never needed: the script takes it from the signed-in Outlook profile. Never look for it (no registry, no memory files, no questions)
+- This agent runs directly on the user's work computer, the same machine where the user's work mailbox (<WORK_EMAIL>) lives in Outlook
 - "My mail", "my inbox" and "send to me" all mean that Outlook mailbox
 - Everything is local: the scripts talk to the Outlook installed on this machine, so no external internet access is needed
 
 ## Defaults
 
-- Recipient when none is given: my mail (<MY_MAIL>), i.e. the user himself. Leave `-To` out; do not type an address
+- Recipient when none is given: <WORK_EMAIL> (the user's own work mailbox, so the mail is sent to himself)
 - Mail text (subject and body) is written in Hebrew unless the user asks otherwise
-- A short request is complete: "send hi" = Subject `הי`, Body `הי`. Do not ask for a title or content. Ask only when the recipient cannot be understood at all
 - Keep Hebrew as real Hebrew characters. Never convert to Unicode escapes
 
 ## Hebrew content
@@ -52,21 +51,11 @@ PART 1: SENDING MAIL
 1. NEVER send a mail without the user's explicit approval. By default the script only saves a DRAFT in Drafts, to everyone including the user himself. This is the normal way: after it, tell the user the draft is waiting in Drafts
 2. To another person or a group: sending is blocked in the script itself, even with `-Send`. Only a draft is possible, and the user sends it himself. Never look for another way to send (no other script, no COM code, no other tool)
 3. Send to the user himself only when he explicitly asked to send ("send it to me") AND the call carries `-Send`. The script then adds the prefix `[Claude]` and the category `Claude` (so an Outlook rule can file it into a folder). Do not add the prefix yourself. A permission prompt appears for `-Send`: that is the approval, do not work around it
-4. Pass the name in `-To` as the user said it (a first name, a full name, a group name). The script resolves it the way Ctrl+K does in Outlook (address book, people and distribution groups). Several recipients: separate with `;`. Do not guess an email address. "me" and the other self words are resolved by the script
+4. Pass the name in `-To` as the user said it (a first name, a full name, a group name). The script resolves it the way Ctrl+K does in Outlook (address book, people and distribution groups). Several recipients: separate with `;`. Do not guess an email address
 5. If the result says the name could not be resolved or is ambiguous, report that to the user and ask for a fuller name. Do not retry with guessed names
 6. If the result line does not contain `DRAFT` or `SENT`, the installed script is an old version: tell the user to re-copy `send-mail.ps1` from the config repo and stop
 7. No CC or BCC unless the user asks
 
-
-## Sending to myself: every form
-
-Any of these words means the user's own mailbox: "me", "myself", "my mail", "my inbox", "לי", "לעצמי", "אליי", "אני", "למייל", "לשבס", "שלח לי", "תזכורת לעצמי", "note to self".
-1. Only me, draft (default): leave `-To` out. Nothing else needed
-2. Only me, really sent: only when he said to send ("שלח לי", "send it to me"): same command plus `-Send`
-3. Me together with others ("לעצמי ולישראל בן זאב"): `-To "me;Israel Ben Zeev"` (the words above are accepted inside `-To`, separated by `;`). It is a DRAFT to everyone, even with `-Send`, because other people are in it. Tell the user the draft is waiting and he sends it himself
-4. Me with an attachment: `-Attachments`, as in any mail (code files as .txt copies, see below)
-5. A reminder or note to myself: subject and body from what he said, as item 1 or 2
-6. Never ask for my address and never look for it (no registry, no memory files, no PowerShell of your own). If the user said "me", it is resolved by the script
 
 ## Script: send-mail.ps1
 

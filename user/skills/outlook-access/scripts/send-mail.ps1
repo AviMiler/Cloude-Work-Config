@@ -13,8 +13,6 @@
 #    Use -Send only after the user explicitly approved sending that mail
 #  - any recipient other than the user: NEVER sent, even with -Send. Only a draft; the user sends it himself
 #  - after saving a draft it prints a line "DRAFT LINK: outlook:<id>" (opens the draft in classic Outlook)
-#  - self aliases in -To (me, my mail, myself, אני, לי, לעצמי, ...) = the user's own mailbox, also mixed with other
-#    names (me;Name). A mail with any other recipient is a draft only
 #  - names (people or groups) are resolved like Ctrl+K in Outlook, so a name or a partial name is
 #    enough in -To (separate several with ;)
 
@@ -40,16 +38,9 @@ try {
     # No recipient (or an unfilled <PLACEHOLDER>): the signed-in user's own mailbox
     if (-not $To -or $To -match '[<>]') { $To = $mySmtp }
 
-    # Self aliases inside -To (alone or among others) mean the user's own mailbox
-    $selfWords = @('me', 'my', 'my mail', 'self', 'myself', 'i', 'אני', 'לי', 'אליי', 'עצמי', 'לעצמי', 'שבס', 'למייל')
-    $seen = @{}
     foreach ($part in ($To -split ';')) {
         $p = $part.Trim()
-        if ($p -and ($selfWords -contains $p.ToLower())) { $p = $mySmtp }
-        if ($p -and -not $seen.ContainsKey($p.ToLower())) {
-            $seen[$p.ToLower()] = $true
-            [void]$mail.Recipients.Add($p)
-        }
+        if ($p) { [void]$mail.Recipients.Add($p) }
     }
     if ($mail.Recipients.Count -eq 0) {
         Write-Error "FAILED: no recipient"
