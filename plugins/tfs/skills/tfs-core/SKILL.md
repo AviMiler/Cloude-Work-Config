@@ -17,7 +17,7 @@ Work in small steps. ONE API call at a time. Read the result, then decide the ne
 ## 2. The module and how to run it
 Each PowerShell tool call may be a fresh process, so START EVERY command block with:
 ```powershell
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-core\scripts\Tfs.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-core\scripts\Tfs.psm1" -Force
 ```
 A topic skill adds its own `Import-Module` line after this one. Importing sets the console output encoding to UTF-8 (no BOM); do not use `chcp`.
 
@@ -26,7 +26,7 @@ On the work machine Claude Code usually runs commands through Git Bash, and Git 
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-core\scripts\Tfs.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-core\scripts\Tfs.psm1" -Force
 Test-TfsSetup
 PS
 )"

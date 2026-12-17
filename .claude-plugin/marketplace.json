@@ -1,0 +1,7 @@
+{
+  "name": "work-config",
+  "owner": { "name": "work-config" },
+  "plugins": [
+    { "name": "tfs", "source": "./plugins/tfs", "description": "TFS skills in one plugin" }
+  ]
+}

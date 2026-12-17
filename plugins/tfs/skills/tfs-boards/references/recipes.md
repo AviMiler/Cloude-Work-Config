@@ -7,7 +7,7 @@ One call does everything: read my open items, build the body, send it. Do not sp
 ```bash
 powershell.exe -NoProfile -NonInteractive -OutputFormat Text -ExecutionPolicy Bypass -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-boards\scripts\Boards.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-boards\scripts\Boards.psm1" -Force
 $items = @(Get-TfsMyItems -Top 200)
 if ($items.Count -eq 0) {
     'no open items'

@@ -20,7 +20,7 @@ From Git Bash, exactly like tfs-core (its SKILL.md has the Git Bash wrapper) (qu
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-wiki\scripts\Wiki.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-wiki\scripts\Wiki.psm1" -Force
 Search-Wiki -Query 'הרשאות' | Format-List
 PS
 )"

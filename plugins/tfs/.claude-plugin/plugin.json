@@ -1,0 +1,5 @@
+{
+  "name": "tfs",
+  "version": "1.0.0",
+  "description": "TFS / Azure DevOps Server skills: core, boards, git, builds, wiki, wiki-index, code-search. Read-only by default."
+}

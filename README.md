@@ -75,8 +75,12 @@ Test-TfsSetup
 הפלט קצר בכוונה: שלוש עמודות בלבד – Area, Result (PASS/FAIL/SKIP), Code – בלי שמות שרת, פרויקט או משתמש. אי אפשר להעתיק החוצה מהמחשב, לכן קוראים את הטבלה במחשב העבודה ומעבירים אליי במילים (למשל "Auth נכשל עם 401").
 3. אם Windows חוסם את הקבצים שהועתקו (מסומנים כ"הורדו מהאינטרנט") או שהרצת `Import-Module` נחסמת גם עם `-ExecutionPolicy Bypass` שבעטיפה – להריץ `Unblock-File "$env:USERPROFILE\.claude\skills\tfs-core\scripts\*"`. לא משנים את ה-execution policy.
 
-### התקנה של סקילי ה-TFS
-- כל תיקיות ה-`tfs-*` (`tfs-core`, `tfs-boards`, `tfs-git`, `tfs-builds`, `tfs-wiki`, `tfs-wiki-index`, `tfs-code-search`) מותקנות יחד ל-`%USERPROFILE%\.claude\skills\`. `tfs-core` חובה: כל השאר מייבאים ממנו את `Tfs.psm1`. הסקיל הישן `tfs-access` נמחק; אם נשאר אצלך, למחוק את התיקייה.
+### התקנה של סקילי ה-TFS (פלאגין אחד: `tfs`)
+- כל 7 סקילי ה-TFS (`tfs-core`, `tfs-boards`, `tfs-git`, `tfs-builds`, `tfs-wiki`, `tfs-wiki-index`, `tfs-code-search`) נמצאים בפלאגין אחד: `plugins/tfs/` (`.claude-plugin/plugin.json` + `skills/`). `tfs-core` חובה: כל השאר מוצאים אותו כתיקייה אחות ב-`skills/`.
+- התקנה: להעתיק את התיקייה `plugins/tfs` למחשב (למשל `%USERPROFILE%\.claude\plugins-local\tfs`) ולהפעיל Claude Code עם `claude --plugin-dir "%USERPROFILE%\.claude\plugins-local\tfs"`, או להוסיף את ה-repo כ-marketplace (`.claude-plugin/marketplace.json`) ולהתקין `tfs@work-config`. שמות הסקילים יופיעו עם קידומת `tfs:` (למשל `tfs:tfs-wiki`).
+- בפקודות ה-PowerShell בסקילים הנתיב הוא `${CLAUDE_PLUGIN_ROOT}\skills\<skill>\scripts\...` (Claude Code מחליף אותו בנתיב הפלאגין).
+- קובץ הקונפיגורציה `%USERPROFILE%\.claude\tfs-config.psd1` נשאר מחוץ לפלאגין, ולכן עדכון הפלאגין לא דורס אותו.
+- אם נשארו סקילי `tfs-*` ישנים ב-`%USERPROFILE%\.claude\skills\`, למחוק אותם.
 
 ### tfs-wiki ו-tfs-wiki-index
 - דורש את `tfs-core` מותקן, ואת הקונפיגורציה המשותפת `%USERPROFILE%\.claude\tfs-config.psd1`.

@@ -5,7 +5,7 @@ description: Build, refresh, check or extend the local search index of the TFS w
 
 # TFS wiki index: build and maintain
 
-Uses the same module as tfs-wiki: `Import-Module "$env:USERPROFILE\.claude\skills\tfs-wiki\scripts\Wiki.psm1" -Force`, run with the Git Bash `-EncodedCommand` wrapper from tfs-wiki section 2. TFS is only read. Files are written only under the index folder (`WikiIndexRoot` in the shared TFS config `~\.claude\tfs-config.psd1`, default `M:\ClaudeWikiIndex`); nothing else is created.
+Uses the same module as tfs-wiki: `Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-wiki\scripts\Wiki.psm1" -Force`, run with the Git Bash `-EncodedCommand` wrapper from tfs-wiki section 2. TFS is only read. Files are written only under the index folder (`WikiIndexRoot` in the shared TFS config `~\.claude\tfs-config.psd1`, default `M:\ClaudeWikiIndex`); nothing else is created.
 
 ## Shared index
 - The team shares one index on the shared drive: `M:\ClaudeWikiIndex` (created on the first build). `Get-WikiIndexInfo` shows the folder in IndexFolder; an error "not reachable" means drive M: is not connected: tell the user. `WikiIndexRoot` in `~\.claude\tfs-config.psd1` points it elsewhere (only if the user asks).

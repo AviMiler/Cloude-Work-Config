@@ -1,8 +1,8 @@
-﻿# Pester tests for user/skills/tfs-core/scripts/Tfs.psm1: static checks, config loading, shared helpers, Invoke-Tfs, Test-TfsSetup, and behaviour against a mocked Invoke-WebRequest (test-only, never shipped).
+﻿# Pester tests for plugins/tfs/skills/tfs-core/scripts/Tfs.psm1: static checks, config loading, shared helpers, Invoke-Tfs, Test-TfsSetup, and behaviour against a mocked Invoke-WebRequest (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:ScriptsDir = Join-Path $script:RepoRoot 'user/skills/tfs-core/scripts'
+    $script:ScriptsDir = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-core/scripts'
     $script:ModuleSrc = Join-Path $script:ScriptsDir 'Tfs.psm1'
     $script:ConfigSrc = Join-Path $script:RepoRoot 'user/tfs-config.template.psd1'
     $script:SettingsFile = Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1'
@@ -137,7 +137,7 @@ Describe 'Static checks' {
     }
 
     It 'ships <File> as UTF-8 BOM, CRLF and ASCII-only' -ForEach @(
-        @{ File = 'user/skills/tfs-core/scripts/Tfs.psm1' }, @{ File = 'user/tfs-config.template.psd1' }
+        @{ File = 'plugins/tfs/skills/tfs-core/scripts/Tfs.psm1' }, @{ File = 'user/tfs-config.template.psd1' }
     ) {
         $bytes = [System.IO.File]::ReadAllBytes((Join-Path $script:RepoRoot $File))
         $bytes[0..2] | Should -Be @(0xEF, 0xBB, 0xBF)

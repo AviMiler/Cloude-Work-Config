@@ -9,7 +9,7 @@ Server facts, running PowerShell from Git Bash (quoted heredoc, `-EncodedCommand
 
 ## Import (start every command block with it)
 ```powershell
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-builds\scripts\Builds.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-builds\scripts\Builds.psm1" -Force
 $Proj = (Get-TfsContext).Proj
 ```
 `Builds.psm1` imports tfs-core's `Tfs.psm1` itself. `Invoke-Tfs` (raw REST, always adds `api-version`) comes from tfs-core; raw snippets in the references use `$Proj`.

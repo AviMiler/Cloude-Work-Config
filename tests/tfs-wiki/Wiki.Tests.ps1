@@ -1,8 +1,8 @@
-﻿# Pester tests for user/skills/tfs-wiki/scripts/Wiki.psm1 against a mocked Invoke-Tfs (test-only, never shipped).
+﻿# Pester tests for plugins/tfs/skills/tfs-wiki/scripts/Wiki.psm1 against a mocked Invoke-Tfs (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:ModuleSrc = Join-Path $script:RepoRoot 'user/skills/tfs-wiki/scripts/Wiki.psm1'
+    $script:ModuleSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-wiki/scripts/Wiki.psm1'
     $global:Proj = 'Proj'
     # A stand-in so Wiki.psm1 does not import the real Tfs module; every test mocks it.
     function global:Invoke-Tfs { param($Path, $Method, $Body, $Ver, [switch]$Raw, $OutFile) throw "unmocked $Path" }

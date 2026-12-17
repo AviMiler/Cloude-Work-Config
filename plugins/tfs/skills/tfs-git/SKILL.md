@@ -11,8 +11,8 @@ To ask what a repo's code does or to search inside it, use `tfs-code-search`.
 ## Run
 From Git Bash, as in tfs-core (quoted heredoc, `-EncodedCommand`, no temp .ps1). Every block starts with the imports:
 ```powershell
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-core\scripts\Tfs.psm1" -Force
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-git\scripts\Git.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-core\scripts\Tfs.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-git\scripts\Git.psm1" -Force
 Find-TfsRepo -Name '*billing*' | Format-Table
 ```
 

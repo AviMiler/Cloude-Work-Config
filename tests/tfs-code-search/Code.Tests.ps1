@@ -1,8 +1,8 @@
-﻿# Pester tests for user/skills/tfs-code-search/scripts/Code.psm1 against a mocked Invoke-Tfs (test-only, never shipped).
+﻿# Pester tests for plugins/tfs/skills/tfs-code-search/scripts/Code.psm1 against a mocked Invoke-Tfs (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:ModuleSrc = Join-Path $script:RepoRoot 'user/skills/tfs-code-search/scripts/Code.psm1'
+    $script:ModuleSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-code-search/scripts/Code.psm1'
     $global:Proj = 'Proj'
     $global:Base = 'https://tfs.example/tfs/Coll'
     # A stand-in so Code.psm1 does not import the real Tfs module; every test mocks it.

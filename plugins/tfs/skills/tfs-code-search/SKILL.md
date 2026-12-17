@@ -20,7 +20,7 @@ From Git Bash, exactly like the wrapper in the tfs-core SKILL.md (quoted heredoc
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE <<'PS' | base64 -w0
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-code-search\scripts\Code.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-code-search\scripts\Code.psm1" -Force
 Sync-CodeRepo -Repo 'Billing' | Format-List
 PS
 )"
@@ -41,7 +41,7 @@ If the shell is already PowerShell, run the code directly.
 - `Skipped` = files not extracted because the Windows path is too long (over 259 characters). If an answer may be in them, say so.
 
 ## 4. Method
-1. **Snapshot**: one block: `Sync-CodeRepo` (+ `| Format-List`). Keep `LocalPath`. Hebrew names of repos are rare; if the user gave a description and not a name, use `Find-TfsRepo -Name '*part*'` (tfs-git; first run `Import-Module "$env:USERPROFILE\.claude\skills\tfs-git\scripts\Git.psm1" -Force`) and ask.
+1. **Snapshot**: one block: `Sync-CodeRepo` (+ `| Format-List`). Keep `LocalPath`. Hebrew names of repos are rare; if the user gave a description and not a name, use `Find-TfsRepo -Name '*part*'` (tfs-git; first run `Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-git\scripts\Git.psm1" -Force`) and ask.
 2. **Turn the question into code terms** before searching. Code is in English even when the question is Hebrew: translate the concepts (`הרשאה` -> `Permission|Authoriz|Role`, `תשלום` -> `Payment|Pay`, `משתמש` -> `User`), and think of the forms code uses: PascalCase, camelCase, snake_case, kebab-case, plural, abbreviations, route fragments (`/api/payments`), config keys, table and procedure names. Hebrew text appears only in strings, resources, messages and comments: search it too when the question quotes a message or a screen text.
 3. **Orient** (cheap): Glob for the structure (`**/*.sln`, `**/*.csproj`, `**/package.json`, `**/appsettings*.json`, top folders) and file names that match the terms (`**/*Payment*`).
 4. **Search** with Grep on `LocalPath`, several alternatives in ONE regex (`Payment|Pay(ment)?Service|/api/pay`), `-i`, `output_mode: files_with_matches` first, then `content` with `-n` and a few context lines on the best files. Exclude noise: `bin`, `obj`, `node_modules`, `dist`, `packages`, `*.min.js`, generated files, lock files.

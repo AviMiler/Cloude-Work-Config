@@ -1,10 +1,10 @@
-﻿# Pester tests for user/skills/tfs-boards/scripts/Boards.psm1 (on top of tfs-core Tfs.psm1) against a mocked Invoke-WebRequest (test-only, never shipped).
+﻿# Pester tests for plugins/tfs/skills/tfs-boards/scripts/Boards.psm1 (on top of tfs-core Tfs.psm1) against a mocked Invoke-WebRequest (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:ScriptsDir = Join-Path $script:RepoRoot 'user/skills/tfs-boards/scripts'
+    $script:ScriptsDir = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-boards/scripts'
     $script:ModuleSrc = Join-Path $script:ScriptsDir 'Boards.psm1'
-    $script:CoreSrc = Join-Path $script:RepoRoot 'user/skills/tfs-core/scripts/Tfs.psm1'
+    $script:CoreSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-core/scripts/Tfs.psm1'
     $script:ConfigSrc = Join-Path $script:RepoRoot 'user/tfs-config.template.psd1'
     $script:SettingsFile = Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1'
     $script:TBase = 'https://tfs.test.invalid/tfs/Coll'

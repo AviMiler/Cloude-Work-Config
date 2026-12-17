@@ -114,7 +114,7 @@ Short records of design decisions that are not obvious from the code. Newest fir
 
 ## 2026-11-26: Tfs module publishes `$global:Base` and `$global:Proj` (tfs-access)
 
-**Question:** after `Import-Module Tfs.psm1`, how do the roughly 130 raw `Invoke-Tfs "$Proj/..."` and `$Base` snippets in `user/skills/tfs-access/references/` get their values: global variables set on import, or a getter function (for example `Get-TfsProject`) that every snippet would have to call?
+**Question:** after `Import-Module Tfs.psm1`, how do the roughly 130 raw `Invoke-Tfs "$Proj/..."` and `$Base` snippets in `plugins/tfs/skills/tfs-access/references/` get their values: global variables set on import, or a getter function (for example `Get-TfsProject`) that every snippet would have to call?
 
 **Decision:** global variables. `Import-TfsConfig` (private) sets `$global:Base` and `$global:Proj` from `scripts/tfs-config.psd1` when the config is valid, and removes them when it is not.
 
@@ -224,7 +224,7 @@ Each topic skill imports tfs-core, then its own small module. Very small topics 
 **Resolved 2026-12-15 (see "TFS split done"); was: currently broken until tfs-core exists:** `tfs-wiki` (`Wiki.psm1` looks for `skills\tfs-access\scripts\Tfs.psm1`), `tfs-code-search` (`Code.psm1`, same path), and `tfs-wiki-index` through Wiki.psm1. Their `SKILL.md` files also point to `tfs-access/references/troubleshooting.md` and `tests-feeds-wiki.md`. Also still mentioning tfs-access: `tests/tfs-access`, the config template, spec.md, CLAUDE.md.
 
 **Steps (in order):**
-1. Create `tfs-core` from the old `Tfs.psm1` (take it from git history: `git show HEAD~N:user/skills/tfs-access/scripts/Tfs.psm1`), keeping only the shared parts; move the Boards functions out.
+1. Create `tfs-core` from the old `Tfs.psm1` (take it from git history: `git show HEAD~N:plugins/tfs/skills/tfs-access/scripts/Tfs.psm1`), keeping only the shared parts; move the Boards functions out.
 2. Point `Wiki.psm1` and `Code.psm1` at tfs-core; replace the `tfs-access` references in their `SKILL.md` files with the carried-over rules.
 3. Create `tfs-boards` (start from the old `references/boards.md`, 236 lines).
 4. Then `tfs-git`, `tfs-builds`, and so on, one per run.
@@ -237,3 +237,9 @@ Each topic skill imports tfs-core, then its own small module. Very small topics 
 - tfs-builds also holds Library/pools, test plans and feeds (not only builds and releases).
 - The wiki-page-write instructions moved to `tfs-wiki/references/page-writes.md`.
 - The "Currently broken" note in the split plan is resolved. Tests are unverified on the server.
+
+## TFS skills packed into one plugin (2026-12-17)
+
+- The seven `tfs-*` skills moved from `user/skills/` to `plugins/tfs/skills/` (plugin `tfs`, marketplace `work-config` in `.claude-plugin/marketplace.json`). Nothing else changed in the modules: they still find `tfs-core` as a sibling folder via `$PSScriptRoot`.
+- Import lines in `SKILL.md`/references use `${CLAUDE_PLUGIN_ROOT}\skills\<skill>\scripts\<file>` instead of `%USERPROFILE%\.claude\skills\...`. The shared config stays at `%USERPROFILE%\.claude\tfs-config.psd1`; the template stays `user/tfs-config.template.psd1`.
+- Non-TFS skills stay in `user/skills/` (the install commands copy them as before).

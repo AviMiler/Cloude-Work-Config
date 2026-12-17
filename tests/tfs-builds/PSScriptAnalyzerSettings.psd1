@@ -1,4 +1,4 @@
-# PSScriptAnalyzer settings for user/skills/tfs-access/scripts: default rules plus Windows PowerShell 5.1 compatibility rules (test-only, never shipped).
+# PSScriptAnalyzer settings for plugins/tfs/skills/tfs-access/scripts: default rules plus Windows PowerShell 5.1 compatibility rules (test-only, never shipped).
 @{
     IncludeDefaultRules = $true
     # Without IncludeRules the compatibility rules silently do not run.

@@ -10,7 +10,7 @@ Shared setup, environment facts, API versions and rules live in the tfs-core ski
 ## Import
 From Git Bash, run PowerShell with the wrapper described in tfs-core SKILL.md (quoted heredoc plus `-EncodedCommand`; no temporary .ps1 files). First line of the PowerShell text:
 ```powershell
-Import-Module "$env:USERPROFILE\.claude\skills\tfs-boards\scripts\Boards.psm1" -Force
+Import-Module "${CLAUDE_PLUGIN_ROOT}\skills\tfs-boards\scripts\Boards.psm1" -Force
 ```
 Boards.psm1 loads tfs-core by itself (`Invoke-Tfs`, `Get-TfsContext`). Raw REST for anything not listed: `Invoke-Tfs` (see boards.md).
 

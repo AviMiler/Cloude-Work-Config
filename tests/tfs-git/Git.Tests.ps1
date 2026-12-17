@@ -1,9 +1,9 @@
-﻿# Pester tests for user/skills/tfs-git/scripts/Git.psm1 against a mocked Invoke-Tfs and the real tfs-core module for config and helpers (test-only, never shipped).
+﻿# Pester tests for plugins/tfs/skills/tfs-git/scripts/Git.psm1 against a mocked Invoke-Tfs and the real tfs-core module for config and helpers (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:CoreSrc = Join-Path $script:RepoRoot 'user/skills/tfs-core/scripts/Tfs.psm1'
-    $script:ModuleSrc = Join-Path $script:RepoRoot 'user/skills/tfs-git/scripts/Git.psm1'
+    $script:CoreSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-core/scripts/Tfs.psm1'
+    $script:ModuleSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-git/scripts/Git.psm1'
     $script:SettingsFile = Join-Path $script:RepoRoot 'tests/tfs-core/PSScriptAnalyzerSettings.psd1'
     $script:TBase = 'https://tfs.test.invalid/tfs/Coll'
     $cfg = Join-Path ([IO.Path]::GetTempPath()) ('tfs-git-test-' + [guid]::NewGuid().ToString('N') + '.psd1')

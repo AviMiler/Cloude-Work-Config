@@ -1,10 +1,10 @@
-# Pester tests for user/skills/tfs-builds/scripts/Builds.psm1 (Get-TfsBuildFailure, Get-TfsDeployed), against a mocked Invoke-WebRequest in tfs-core (test-only, never shipped).
+# Pester tests for plugins/tfs/skills/tfs-builds/scripts/Builds.psm1 (Get-TfsBuildFailure, Get-TfsDeployed), against a mocked Invoke-WebRequest in tfs-core (test-only, never shipped).
 
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-    $script:CoreSrc = Join-Path $script:RepoRoot 'user/skills/tfs-core/scripts/Tfs.psm1'
-    $script:ModuleSrc = Join-Path $script:RepoRoot 'user/skills/tfs-builds/scripts/Builds.psm1'
-    $script:ScriptsDir = Join-Path $script:RepoRoot 'user/skills/tfs-builds/scripts'
+    $script:CoreSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-core/scripts/Tfs.psm1'
+    $script:ModuleSrc = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-builds/scripts/Builds.psm1'
+    $script:ScriptsDir = Join-Path $script:RepoRoot 'plugins/tfs/skills/tfs-builds/scripts'
     $script:SettingsFile = Join-Path $script:RepoRoot 'tests/tfs-builds/PSScriptAnalyzerSettings.psd1'
     $script:TBase = 'https://tfs.test.invalid/tfs/Coll'
     $script:ValidConfig = "@{ CollectionUrl = '$($script:TBase)'; Project = 'Proj' }"
