@@ -1,4 +1,5 @@
 # Changelog
+- 2026-12-17: outlook-access send-mail: to the user himself it sends at once with subject prefix `[Claude]` and category `Claude`; to anyone else it only saves a draft, with names (people/groups) resolved like Ctrl+K. Unverified on the work machine.
 - 2026-12-15: TFS skills split: `tfs-access` removed; new `tfs-core` (shared `Tfs.psm1`, safety rules, troubleshooting), `tfs-boards` (`Boards.psm1`), `tfs-git` (`Git.psm1`), `tfs-builds` (`Builds.psm1`: builds, releases, Library/pools, test plans, feeds); tfs-wiki, tfs-wiki-index and tfs-code-search now import tfs-core; `Get-TfsDailySummary` dropped. Tests unverified on the server.
 - 2026-12-15: sql-access: removed the step that asked the user to paste a procedure's text (AskUserQuestion); the source is read with `Get-SqlDefinition`.
 - 2026-12-14: All shipped scripts (Tfs, Code, Wiki, Sql, send-mail): no text that mail turns into links (quoted member names, `System.Id` built by concatenation, SQL `[name]`, Code.psm1 temp names `download.zip.tmp` / `src_new`). 269 Pester tests pass; PSSA unchanged.

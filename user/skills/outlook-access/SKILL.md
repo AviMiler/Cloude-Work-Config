@@ -48,14 +48,18 @@ PART 1: SENDING MAIL
 
 ## Sending rules
 
-1. Send immediately. Do not ask for approval before sending. Report the result line after sending
-2. Send only to the recipient the user named (default: his own mailbox). Do not add CC or BCC unless the user asks
+1. Two cases, decided by who the recipient is (the script checks it, not you):
+   - To the user himself (no -To, or his own address): sent at once, no approval. The script adds the prefix `[Claude]` to the subject and the Outlook category `Claude`, so the user can tell it came from Claude and file it with an Outlook rule (on the prefix or the category) into a folder. Do not add the prefix yourself
+   - To anyone else (person or group): NEVER sent. The script only saves a DRAFT in Drafts. Tell the user the draft is waiting in Drafts for him to review and send
+2. For another person or a group, pass the name in `-To` as the user said it (a first name, a full name, a group name). The script resolves it the way Ctrl+K does in Outlook (address book, people and distribution groups). Several recipients: separate with `;`. Do not guess an email address
+3. If the result says the name could not be resolved or is ambiguous, report that to the user and ask for a fuller name. Do not retry with guessed names
+4. No CC or BCC unless the user asks
 
 
 ## Script: send-mail.ps1
 
 Ready-made file: `scripts/send-mail.ps1`. Parameters:
-- `-To` (default: the signed-in Outlook user's own mailbox, resolved by the script; pass a full address if Outlook reports an unresolved recipient)
+- `-To` (default: the signed-in Outlook user's own mailbox. Otherwise a name of a person or group, or a full address; `;` between several)
 - `-Subject` (required)
 - `-Body` (required)
 - `-Attachments` (optional, list of file paths)
@@ -63,15 +67,15 @@ Ready-made file: `scripts/send-mail.ps1`. Parameters:
 ## How to send
 
 1. Compose the subject and body (Hebrew by default)
-2. Do not ask for approval, send directly:
+2. Do not ask for approval (to himself it is sent, to others only a draft is saved):
 
 powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -Subject "the subject" -Body "the body"
 
-With another recipient or attachments:
+To another person or group (draft only), or with attachments:
 
-powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -To "name@example.com" -Subject "the subject" -Body "the body" -Attachments "C:\temp\file.txt"
+powershell -ExecutionPolicy Bypass -File "<SCRIPTS_DIR>\send-mail.ps1" -To "a name as the user said it" -Subject "the subject" -Body "the body" -Attachments "C:\temp\file.txt"
 
-3. Report the result line to the user. Success prints: OK: mail sent to ...
+3. Report the result line to the user. Success prints `OK: mail sent to yourself ...` or `OK: DRAFT saved in Drafts, NOT sent. To: ...`
 
 No temporary files are created.
 
