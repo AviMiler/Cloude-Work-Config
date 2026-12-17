@@ -6,7 +6,7 @@ Requirements of this repo (Claude Code config for the work computer). Sections 1
 - SR1: Target runtime for PowerShell code (skills, modules) is Windows PowerShell 5.1. The Stop hook (WF4) is bash under Git Bash, not PowerShell, and does not conflict with this. pwsh 7, PSScriptAnalyzer and Pester are for container testing only and are never shipped.
 - SR2: Internal network only; no external calls or services.
 - SR3: No installs and no new dependencies; built-in cmdlets and .NET only. Adding one needs the user's approval first.
-- SR4: No org-specific values in the repo (including user name, drive letters, real project name). Use the placeholders `<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<WORK_EMAIL>`, documented in README.
+- SR4: No org-specific values in the repo (including user name, drive letters, real project name). Use the placeholders `<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<MY_MAIL>`, documented in README.
 - SR5: Skills create no scratch or helper files at runtime; needed scripts ship in the skill's `scripts/` folder. A file that is the explicit deliverable of a user-invoked skill is allowed (`PROJECT_MAP.md`, `PLAN.md`).
 - SR6: No secrets in files committed to git or in output.
 - SR7: Work on `main` only (git-instructions.md); every change goes through the coding workflow.

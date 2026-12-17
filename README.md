@@ -54,7 +54,7 @@ spec.md          (דרישות הפרויקט והסקילים)
 | `<COLLECTION>` | שם ה-collection (בדרך כלל `DefaultCollection`) | רק `%USERPROFILE%\.claude\tfs-config.psd1` |
 | `<PROJECT>` | שם הפרויקט ב-TFS | רק `%USERPROFILE%\.claude\tfs-config.psd1` |
 | `<N>` | גודל השרת (מספר repos / branches / definitions) – אופציונלי | `tfs-git/SKILL.md`, `tfs-builds/SKILL.md` |
-| `<WORK_EMAIL>` | כתובת המייל בעבודה (נמען ברירת מחדל) | `outlook-access/SKILL.md`, `outlook-access/scripts/send-mail.ps1` |
+| `<MY_MAIL>` | המייל שלי (נמען ברירת מחדל; לא חובה למלא, הסקריפט לוקח את הכתובת מפרופיל Outlook) | `outlook-access/SKILL.md`, `outlook-access/scripts/send-mail.ps1` |
 
 ### קובץ הקונפיגורציה המשותף של סקילי ה-TFS
 כל סקילי ה-TFS (`tfs-core`, `tfs-boards`, `tfs-git`, `tfs-builds`, `tfs-wiki`, `tfs-wiki-index`, `tfs-code-search`) קוראים קובץ אחד: `%USERPROFILE%\.claude\tfs-config.psd1`. הוא **מחוץ** לתיקיות הסקילים, ולכן החלפה או עדכון של סקיל לא דורסים את כתובות השרת. ב-repo יש רק תבנית: `user/tfs-config.template.psd1`.

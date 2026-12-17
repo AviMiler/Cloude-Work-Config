@@ -2,7 +2,7 @@
 
 ## Project
 Claude Code config for the user's work computer. `user/` is copied to `~/.claude/` there. Structure and install steps: README.md. Requirements: spec.md. Decisions: DECISIONS.md.
-No org-specific details in this repo (also no user name, drive letter or real project name; exception: the wiki index root `M:\ClaudeWikiIndex`, at the user's request): use placeholders (`<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<WORK_EMAIL>`), listed in README.
+No org-specific details in this repo (also no user name, drive letter or real project name; exception: the wiki index root `M:\ClaudeWikiIndex`, at the user's request): use placeholders (`<TFS_HOST>`, `<COLLECTION>`, `<PROJECT>`, `<N>`, `<MY_MAIL>`), listed in README.
 Skills and instructions: split work into as many small parallel sub-agent tasks as possible (small 64k context; token cost does not matter, only time and context; repo CLAUDE.md, spec SR12).
 Skills must not create files if possible (run commands directly); needed scripts ship in the skill's `scripts/` folder.
 
