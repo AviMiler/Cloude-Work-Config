@@ -53,6 +53,8 @@ Notes:
 
 Rules for raw snippets with `Invoke-Tfs`:
 - Never name a variable `$args` (reserved). Use `$req`.
+- PowerShell 5.1: a comma inside an index in a method call is read as an argument separator (`[Math]::Max($dp[$i+1,$j], 0)` fails with "Missing ']' after array index expression"). Put each index in a variable first (`$k = $i + 1; $v = $dp[$k, $j]`).
+- `-Raw` returns the body as a string. Use it for `$format=text` file content (plain text, not JSON). If a parsed property is unexpectedly empty, re-fetch with `-Raw` and parse with `ConvertFrom-Json`.
 - Always `ConvertTo-Json -InputObject $x`, never `$x | ConvertTo-Json` (unrolls one-element arrays). `Invoke-Tfs -Body` already does this and sends UTF-8 bytes.
 - Write `` `$top `` (backtick) or single quotes so PowerShell does not expand `$top`. `$Proj` is expanded on purpose.
 - In `-like`, `?` is a wildcard. Use `.Contains("?")` for a literal question mark.

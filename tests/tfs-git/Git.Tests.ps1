@@ -57,8 +57,8 @@ Describe 'Static checks' {
         @($lines | Where-Object { $_ -match '\w\.(name|id|page|zip|new|app|dev|io|md|sh|to|is|in|me|co|info|net|com|org)\b' }) | Should -BeNullOrEmpty
     }
 
-    It 'exports exactly the 3 documented functions' {
-        @((Get-Module Git).ExportedFunctions.Keys | Sort-Object) | Should -Be @('Find-TfsRepo', 'Get-TfsCommits', 'Get-TfsPR')
+    It 'exports exactly the 4 documented functions' {
+        @((Get-Module Git).ExportedFunctions.Keys | Sort-Object) | Should -Be @('Find-TfsRepo', 'Get-TfsCommitChanges', 'Get-TfsCommits', 'Get-TfsPR')
     }
 }
 
@@ -211,5 +211,44 @@ Describe 'Path segment safety' {
 
     It 'still accepts dots inside a normal name' {
         { Get-TfsCommits -Repo 'my.repo' -Branch 'release/1.2.3' } | Should -Not -Throw
+    }
+}
+
+Describe 'Get-TfsCommits -Author and Get-TfsCommitChanges' {
+    BeforeEach { $script:Calls.Clear() }
+
+    It 'adds only the author display name with -Author, never the email' {
+        $script:Reply = [pscustomobject]@{ value = @([pscustomobject]@{ commitId = '0123456789abcdef'; comment = 'x'; author = [pscustomobject]@{ name = 'Dana'; email = 'dana@example.invalid' }; committer = [pscustomobject]@{ date = '2026-11-02T13:05:09Z' } }) }
+        $r = @(Get-TfsCommits -Repo 'svc' -Author)
+        $r[0].PSObject.Properties.Name | Should -Be @('Sha', 'Comment', 'Date', 'Author')
+        $r[0].Author | Should -Be 'Dana'
+        (ConvertTo-Json -InputObject $r) | Should -Not -Match 'example\.invalid'
+    }
+
+    It 'returns only blob entries with ChangeType and Path, skipping folders' {
+        $script:Reply = [pscustomobject]@{ changes = @(
+                [pscustomobject]@{ changeType = 'edit'; item = [pscustomobject]@{ path = '/src'; isFolder = $true; gitObjectType = 'tree' } }
+                [pscustomobject]@{ changeType = 'edit'; item = [pscustomobject]@{ path = '/src/A.cs'; gitObjectType = 'blob' } }
+            ) }
+        $r = @(Get-TfsCommitChanges -Repo 'svc' -Sha 'abc123')
+        $script:Calls[0].Path | Should -Be 'Proj/_apis/git/repositories/svc/commits/abc123/changes?$top=20'
+        $r.Count | Should -Be 1
+        $r[0].Path | Should -Be '/src/A.cs'
+        $r[0].ChangeType | Should -Be 'edit'
+    }
+
+    It 'resolves a short sha against the commit list and sends the full 40-character sha' {
+        $full = 'a51429291510aca092b0d35c9d0ebc9dad358f54'
+        $script:Reply = [pscustomobject]@{ value = @([pscustomobject]@{ commitId = $full }); changes = @() }
+        $null = Get-TfsCommitChanges -Repo 'svc' -Sha 'a5142929'
+        $script:Calls.Count | Should -Be 2
+        $script:Calls[0].Path | Should -Be 'Proj/_apis/git/repositories/svc/commits?searchCriteria.$top=500'
+        $script:Calls[1].Path | Should -Be "Proj/_apis/git/repositories/svc/commits/$full/changes?`$top=20"
+    }
+
+    It 'throws on a non-hex sha and when a short sha matches no commit' {
+        { Get-TfsCommitChanges -Repo 'svc' -Sha 'zz' } | Should -Throw '*hex*'
+        $script:Reply = [pscustomobject]@{ value = @() }
+        { Get-TfsCommitChanges -Repo 'svc' -Sha 'a5142929' } | Should -Throw '*matched 0*'
     }
 }

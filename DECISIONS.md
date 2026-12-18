@@ -2,6 +2,12 @@
 
 Short records of design decisions that are not obvious from the code. Newest first.
 
+## 2026-12-16: tfs-git: author only on request, commit changes helper
+
+**Decision:** `Get-TfsCommits` still hides author data by default; `-Author` adds the display name (no email). `Get-TfsCommitChanges` returns only blob entries.
+
+**Why:** a work-machine run saw empty author fields through parsed `Invoke-Tfs` output (the module drops nothing in code review, cause not reproduced; the documented fallback is `-Raw` plus manual `ConvertFrom-Json` with quoted members) and an unreadable `changes` list (nested `item`, folder entries). The privacy default from the tfs-git rules is kept. Pester tests were added but not run here (no pwsh in this container).
+
 ## 2026-12-14: Wiki.psm1: quoted member names where Gmail makes links
 
 **Decision:** `$w.'name'`, `$w.'id'`, `$x.'wiki'.'name'`, `$x.'Meta'.'Name'`, `$x.'Row'.'Page'`, `$f.'Row'.'Page'` are written with quoted member names.
