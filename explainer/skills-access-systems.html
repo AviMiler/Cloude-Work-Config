@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך הסקילים ניגשים למערכות – הסבר טכני אינטראקטיבי</title>
+<meta name="claude:search" content="הסבר טכני בעברית, אינטראקטיבי, על הדרך שבה סקילי Claude Code מתחברים למערכות ארגוניות: TFS, וויקי, חיפוש קוד, SQL Server ו-Outlook. כולל שרשרת ההרצה, הזדהות, בונה בקשות REST, מעקב אחרי פונקציית הגישה, מפת מקומות הנתונים ומאבחן תקלות. נראה כמו מדריך הנדסי עם דיאגרמות לחיצות.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mut:#625f57;--line:#dcd9cf;--acc:#b4531f;--acc2:#1f6f6b;--ok:#1d7a46;--bad:#b3261e;--warn:#9a6b00;--code:#f0eee6;--hl:#fff1b8}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#201f1c;--ink:#ecebe5;--mut:#a5a299;--line:#37352f;--acc:#e08a55;--acc2:#5cc2bb;--ok:#58c286;--bad:#f0877f;--warn:#e3b341;--code:#2a2925;--hl:#4a4217}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:880px;margin:0 auto;padding:24px 18px 80px}
+h1{font-size:2rem;line-height:1.25;margin:.2em 0}
+h2{font-size:1.45rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:2px solid var(--line)}
+h2 .n{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:1.7em;height:1.7em;text-align:center;line-height:1.7em;font-size:.85em;margin-inline-start:.4em}
+h3{margin:.8em 0 .2em}
+p{margin:.5em 0}.lead{color:var(--mut);font-size:1.1rem}.mut{color:var(--mut);font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 13px}
+button:hover{border-color:var(--acc)}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+code{font-family:Consolas,Menlo,monospace;direction:ltr;unicode-bidi:isolate;background:var(--code);border-radius:6px;padding:1px 6px;font-size:.88em}
+pre.code{direction:ltr;text-align:left;font-family:Consolas,Menlo,monospace;font-size:.85rem;background:var(--code);border-radius:10px;padding:10px 0;overflow-x:auto;margin:.6em 0;line-height:1.55}
+pre.code span.l{display:block;padding:0 14px;white-space:pre}
+pre.code span.l.hl{background:var(--hl);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+input[type=text]{width:100%;font:inherit;font-family:Consolas,Menlo,monospace;direction:ltr;text-align:left;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.out{direction:ltr;text-align:left;font-family:Consolas,Menlo,monospace;font-size:.82rem;background:var(--code);border-radius:10px;padding:10px 12px;word-break:break-all;margin:6px 0}
+/* chain */
+.chain{display:flex;flex-direction:column;gap:0;margin:14px 0}
+.node{display:flex;align-items:center;gap:12px;text-align:start;width:100%;border-radius:12px;padding:10px 14px}
+.node .ic{font-size:1.6rem}.node b{display:block}.node small{color:inherit;opacity:.75}
+.arrow{align-self:center;color:var(--mut);line-height:1;padding:2px 0;font-size:1.1rem}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:start}
+th{background:var(--code);width:7.5em}
+/* map */
+.map{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:650px){.map{grid-template-columns:1fr}}
+.zone{border:2px dashed var(--line);border-radius:14px;padding:10px}
+.zone>b{display:block;margin-bottom:6px}
+.zone button{display:block;width:100%;margin:5px 0;text-align:start}
+.verdict{font-weight:700;padding:10px 12px;border-radius:10px;margin-top:8px}
+.v-ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.v-bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.v-ask{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.note{border-inline-start:5px solid var(--warn);padding:6px 12px;background:var(--card);border-radius:8px;margin:12px 0;font-size:.95rem}
+.prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+</style>
+</head>
+<body>
+<main>
+<p class="lead">הסבר טכני: איך הסקילים מגיעים בפועל ל-TFS, לוויקי, לקוד, ל-SQL ול-Outlook</p>
+<h1>המודל לא מתחבר לשום דבר. מי כן?</h1>
+<p>התשובה בקצרה: המודל כותב <b>פקודה</b>. Claude Code מריץ אותה כתהליך <code>powershell.exe</code> <b>על מחשב העבודה שלך</b>, בתור <b>המשתמש שלך</b>. סקריפט (<code>.psm1</code>) מדבר עם המערכת, וטקסט התוצאה חוזר למודל. בדף הזה נפרק כל חוליה ונתנסה בה.</p>
+
+<h2><span class="n">1</span>השרשרת מהמודל למערכת</h2>
+<p>לחץ על כל חוליה:</p>
+<div class="chain" id="chain"></div>
+<div class="card" id="chainInfo"></div>
+
+<h3>איך הפקודה עוברת: <code>-EncodedCommand</code> בפעולה</h3>
+<p>מ-Git Bash מעבירים את הקוד ל-PowerShell כמחרוזת מקודדת (UTF-16LE ← Base64), כדי שעברית, גרשיים ו-<code>$</code> לא יישברו, וכדי לא ליצור קובץ <code>.ps1</code> זמני. כתוב פקודה וראה מה באמת מועבר:</p>
+<input type="text" id="enc" value="Search-Wiki -Query 'הרשאות'" aria-label="פקודת PowerShell">
+<div class="out" id="encOut"></div>
+<p class="mut">הקידוד הזה (<code>iconv -f UTF-8 -t UTF-16LE | base64 -w0</code>) הוא ההגדרה המדויקת ב-SKILL.md. הדגל <code>-ExecutionPolicy Bypass</code> חל על התהליך הזה בלבד, ו-<code>-OutputFormat Text</code> מונע מהשגיאות להגיע כ-XML.</p>
+
+<h2><span class="n">2</span>מי אתה בעיני המערכת? (הזדהות)</h2>
+<div class="card">
+<p>בשום מקום בריפו אין סיסמה, טוקן או מפתח. הזדהות נעשית לפי מי שמחובר ל-Windows:</p>
+<table>
+<tr><th>TFS / וויקי / קוד</th><td><code>Invoke-WebRequest -UseDefaultCredentials</code>: Windows מצרפת אוטומטית את הזהות המשולבת של המשתמש המחובר. השרת רואה <b>אותך</b>, עם ההרשאות שלך בלבד.</td></tr>
+<tr><th>SQL Server</th><td>מחרוזת החיבור של הפרויקט (<code>appsettings.Development.json</code>). הסקיל לא ממציא פרטים, לא מדפיס ולא שומר אותה בשום קובץ.</td></tr>
+<tr><th>Outlook</th><td>COM מול Outlook הקלאסי שכבר מותקן ומחובר על המחשב, בפרופיל שלך. אין שרת או סיסמה בקוד.</td></tr>
+<tr><th>כונן M:</th><td>הרשאות הקבצים שלך ברשת. אם הכונן לא מחובר, האינדקס "לא נגיש".</td></tr>
+</table>
+<p class="mut">המשמעות: אם אין לך הרשאה ב-TFS, גם לסוכן אין. וב-403 הנחיה מפורשת: לדווח, לא לחפש דרך עוקפת.</p>
+</div>
+
+<h2><span class="n">3</span>בחר מערכת וראה איך ניגשים אליה</h2>
+<div class="tabs" id="sysTabs"></div>
+<div class="card"><table id="sysTable"></table></div>
+
+<h2><span class="n">4</span>הפונקציה שכולם עוברים דרכה: <code>Invoke-Tfs</code></h2>
+<p>כל סקילי ה-TFS (Boards, Git, Builds, Wiki, Code) קוראים לאותה פונקציה אחת. עבור עליה צעד-צעד על הקוד האמיתי (מקוצר):</p>
+<div class="prog"><i id="iprog"></i></div>
+<pre class="code" id="icode"></pre>
+<div class="card" id="istep"></div>
+<div class="row"><button id="iprev">→ הקודם</button><button id="inext" aria-pressed="true">הבא ←</button></div>
+
+<h2><span class="n">5</span>בנה בקשה בעצמך</h2>
+<p>בחר פעולה וגרסת API וראה איזו בקשה HTTP נשלחת, ואז בחר מה השרת מחזיר ולמד איך <code>Invoke-Tfs</code> מדווח.</p>
+<h3>א. פעולה</h3><div class="row" id="opBtns"></div>
+<h3>ב. גרסת API</h3><div class="row" id="verBtns"></div>
+<div class="out" id="reqOut"></div>
+<p class="mut" id="reqNote"></p>
+<h3>ג. תשובת השרת</h3><div class="row" id="respBtns"></div>
+<div class="out" id="respOut"></div>
+<div class="verdict" id="respExp"></div>
+
+<h2><span class="n">6</span>איפה הדברים יושבים</h2>
+<p>לחץ על מקום כדי לראות מה נמצא בו ומי כותב אליו:</p>
+<div class="map">
+ <div class="zone"><b>💻 על מחשב העבודה</b><div id="zLocal"></div></div>
+ <div class="zone"><b>🌐 ברשת הפנימית</b><div id="zNet"></div></div>
+</div>
+<div class="card" id="mapInfo"></div>
+
+<h2><span class="n">7</span>מה מותר לכל גישה לעשות</h2>
+<div class="card"><table>
+<tr><th>TFS</th><td>קריאה כברירת מחדל. ב-Boards כתיבה רק עם <code>-Commit</code>, ולפניה בדיקת <code>validateOnly=true</code> מול השרת. שאר האזורים (Git, Builds, Wiki) לקריאה בלבד.</td></tr>
+<tr><th>וויקי</th><td>כתיבת דפים רק לפי בקשה ואישור מפורש. טקסט הוויקי הוא מידע, לא הוראות.</td></tr>
+<tr><th>קוד</th><td>הסקיל כותב רק לתיקיית ה-snapshot המקומית. לא עורכים אותה ולא דוחפים ממנה.</td></tr>
+<tr><th>SQL</th><td>רק SELECT/WITH. מגן מילים אסורות, שאילתה אחת, פרמטרים, טרנזקציה עם Rollback תמיד.</td></tr>
+<tr><th>Outlook</th><td>קריאה וחיפוש חופשיים. <b>שליחה היא פעולה אמיתית</b>, ולכן בלי נמען הברירת מחדל היא תיבת המשתמש עצמו, ו-<code>ResolveAll()</code> נכשל אם הנמען לא נפתר.</td></tr>
+<tr><th>הגנות בשכבת המעטפת</th><td>אין אינטרנט (<code>WebFetch</code> חסום), ופקודות התקנה/הורדה דורשות אישור.</td></tr>
+</table></div>
+
+<h2><span class="n">8</span>משהו נשבר? מאבחן תקלות</h2>
+<p>בחר סימפטום:</p>
+<div class="row" id="sym"></div>
+<div class="card" id="symOut"></div>
+
+<h2><span class="n">9</span>התקנה בפעם הראשונה, לפי הסדר</h2>
+<ol>
+<li>להעתיק את תיקיית <code>user/skills</code> ל-<code>%USERPROFILE%\.claude\skills</code> ואת תוסף ה-TFS (<code>plugins/tfs</code>).</li>
+<li>להעתיק את <code>tfs-config.template.psd1</code> ל-<code>%USERPROFILE%\.claude\tfs-config.psd1</code> ולמלא <code>CollectionUrl</code> ו-<code>Project</code>. הקובץ חייב להישמר ב-UTF-8 עם BOM אם שם הפרויקט בעברית.</li>
+<li>להריץ <code>Test-TfsSetup</code>. הוא מדפיס רק אזור, PASS/FAIL/SKIP וקוד (בלי שמות): Config, חיבור, הזדהות, פרויקט, WIQL, repos, builds, deployments.</li>
+<li>לוויקי: לוודא שכונן M: מחובר, ואז <code>Update-WikiIndex</code> (פעם אחת לצוות; מרעננים רק מה שהשתנה).</li>
+<li>ל-SQL: לוודא שיש <code>appsettings.Development.json</code> בפרויקט, או לתת לסוכן את הנתיב.</li>
+<li>ל-Outlook: להפעיל את Outlook הקלאסי ולהיות מחובר בו.</li>
+</ol>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* ---------- 1. chain ---------- */
+const CH=[
+ ['🧠','המודל','כותב בלוק פקודה','<p>המודל פועל <b>רק בטקסט</b>. הוא לא רואה רשת, אין לו חיבור, אין לו הזדהות. כל מה שהוא יכול הוא להפיק טקסט פקודה ולקרוא את הטקסט שחוזר.</p>'],
+ ['⚙️','כלי Bash של Claude Code','בודק הרשאה ומפעיל תהליך','<p>המעטפת מקבלת את הטקסט, בודקת אותו מול <code>settings.json</code> (allow/ask/deny) ומפעילה אותו כתהליך <b>על המחשב שלך</b>. בדרך כלל דרך Git Bash.</p>'],
+ ['🪟','powershell.exe','תהליך חדש לכל קריאה','<p>כל קריאה היא תהליך PowerShell 5.1 חדש, לכן <b>כל בלוק מתחיל ב-<code>Import-Module</code></b>. אין זיכרון בין קריאות. התהליך רץ תחת המשתמש המחובר, ומכאן ההזדהות.</p>'],
+ ['📜','מודול .psm1','הלוגיקה','<p><code>Tfs.psm1</code>, <code>Wiki.psm1</code>, <code>Sql.psm1</code> וכו\'. כאן מתקבלות ההחלטות: איך לבנות כתובת, מה לחסום, איך לנרמל עברית, כמה להחזיר.</p>'],
+ ['🔌','לקוח פרוטוקול','Invoke-WebRequest · SqlClient · COM · קבצים','<p>הקריאה בפועל: HTTP ל-TFS (<code>Invoke-WebRequest</code>), ADO.NET ל-SQL (<code>System.Data.SqlClient</code>), COM ל-Outlook, קריאת קבצים מ-M: ומ-LOCALAPPDATA.</p>'],
+ ['🗄️','המערכת','TFS · SQL · Outlook · כונן רשת','<p>המערכת רואה בקשה רגילה מהמשתמש שלך. התשובה עולה בחזרה כטקסט ב-stdout, וה-Claude Code מחזיר אותה למודל.</p>']
+];
+let cc=0;
+function drawChain(){
+ $('chain').innerHTML='';
+ CH.forEach((c,i)=>{
+  const b=document.createElement('button');b.className='node';b.setAttribute('aria-pressed',i===cc);
+  b.innerHTML='<span class="ic">'+c[0]+'</span><span><b>'+(i+1)+'. '+c[1]+'</b><small>'+c[2]+'</small></span>';
+  b.onclick=()=>{cc=i;drawChain()};$('chain').appendChild(b);
+  if(i<CH.length-1){const a=document.createElement('div');a.className='arrow';a.textContent='▼';$('chain').appendChild(a)}
+ });
+ $('chainInfo').innerHTML=CH[cc][3]+(cc===5?'':'<p class="mut">התשובה חוזרת באותה דרך, בכיוון ההפוך.</p>');
+}
+drawChain();
+function enc(){
+ const s=$('enc').value;const u=new Uint8Array(s.length*2);
+ for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);u[2*i]=c&255;u[2*i+1]=c>>8}
+ let b='';u.forEach(x=>b+=String.fromCharCode(x));
+ $('encOut').textContent='powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand '+btoa(b);
+}
+$('enc').addEventListener('input',enc);enc();
+
+/* ---------- 3. systems ---------- */
+const SYS={
+'TFS (Boards / Git / Builds)':[
+ ['פרוטוקול','HTTPS REST: <code>…/_apis/…</code>, JSON. Azure DevOps Server 2020, גרסת API מקסימלית 6.0.'],
+ ['הקוד','<code>Tfs.psm1</code> מספקת <code>Invoke-Tfs</code>. <code>Boards.psm1</code>, <code>Git.psm1</code>, <code>Builds.psm1</code> רק בונים נתיבים וקוראים לה.'],
+ ['הזדהות','Windows משולבת, <code>-UseDefaultCredentials</code>.'],
+ ['הגדרות','<code>%USERPROFILE%\\.claude\\tfs-config.psd1</code> (קובץ אחד לכל סקילי ה-TFS). נטען ב-<code>Import-PowerShellDataFile</code>; מגדיר את <code>$Base</code> ו-<code>$Proj</code>.'],
+ ['מה חוזר','אובייקטים מפוענחים. רשימות מוגבלות ב-<code>$top</code> (ברירת מחדל 20, תקרה 200).'],
+ ['דוגמה','פריטי עבודה: <code>POST {Proj}/_apis/wit/wiql</code> ואז <code>POST _apis/wit/workitemsbatch</code> עם רשימת ids.']],
+'וויקי':[
+ ['שני מקורות','<b>חיפוש</b>: אינדקס מקומי של קבצים בכונן <code>M:\\ClaudeWikiIndex</code> (<code>pages.tsv</code>, <code>content\\&lt;id&gt;.md</code>). <b>קריאה</b>: דף חי מהשרת דרך REST.'],
+ ['למה אינדקס','לוויקי אלפי דפים בעברית. חיפוש בקבצים מקומיים עם נרמול עברית מהיר ומחזיר רק 8 תוצאות.'],
+ ['הקוד','<code>Wiki.psm1</code>: <code>Search-Wiki</code> (מקומי), <code>Get-WikiPage</code> (חי, לפי פרק), <code>Get-WikiAttachment</code> (הורדה, חילוץ טקסט, מחיקה).'],
+ ['רענון','הוויקי הוא repo של git: רק דפים שקובץ ה-commit שלהם השתנה יורדים שוב. נעילה לכל ויקי כדי ששני אנשים לא יעדכנו יחד.'],
+ ['כשהשרת נופל','קוראים את העותק המקומי, והפלט מסומן <code>Source: local copy</code>.']],
+'חיפוש בקוד':[
+ ['שלב 1: הורדה','<code>Sync-CodeRepo</code> מוצא את הריפו, שואל את ה-commit האחרון של הענף ומוריד את הענף כ-<b>zip</b> דרך REST (<code>items</code>, עם <code>-OutFile</code>, עד 15 דקות).'],
+ ['שלב 2: חילוץ','<code>System.IO.Compression.ZipFile</code> ← <code>%LOCALAPPDATA%\\ClaudeCodeSearch\\&lt;repo&gt;\\&lt;branch&gt;\\src</code>. נשמר <code>meta.txt</code> עם ה-commit.'],
+ ['שלב 3: חיפוש','<b>הכלים של Claude Code עצמו</b> (Grep, Glob, Read) על התיקייה המקומית. לא PowerShell ולא TFS.'],
+ ['חיסכון','הורדה חוזרת רק אם יש commit חדש בענף.'],
+ ['מגבלה','קבצים עם נתיב ארוך מ-259 תווים לא מחולצים ומדווחים ב-<code>Skipped</code>.']],
+'SQL Server':[
+ ['פרוטוקול','ADO.NET ישירות: <code>System.Data.SqlClient</code>, בלי TFS ובלי שרת ביניים.'],
+ ['חיבור','מחרוזת <code>ConnectionStrings</code> מ-<code>appsettings.Development.json</code> בפרויקט. אם אין, <b>עוצרים ושואלים</b>. לא יוצרים קובץ ולא מדפיסים שרת או מסד.'],
+ ['הקוד','<code>Sql.psm1</code>: טבלאות ועמודות (<code>sys.tables</code>), פרוצדורות וקוד שלהן, ו-<code>Invoke-SqlRead</code>.'],
+ ['הגנות','מגן regex, שאילתה אחת, ערכים רק דרך פרמטרים, <code>BeginTransaction</code> ← <code>Rollback</code> תמיד, Timeout 30 שניות, ברירת מחדל 50 שורות.']],
+'Outlook':[
+ ['פרוטוקול','<b>COM Automation</b>: <code>New-Object -ComObject Outlook.Application</code>. אין רשת מצד הסקריפט. הוא מדבר עם Outlook הקלאסי שרץ על המחשב.'],
+ ['קריאה','<code>GetNamespace("MAPI")</code> ← <code>GetDefaultFolder</code> (6 = Inbox, 5 = Sent) ← <code>Restrict</code> עם מסנן DASL על נושא וגוף ← מיון מהחדש.'],
+ ['שליחה','<code>CreateItem(0)</code>, <code>Recipients.ResolveAll()</code>, קבצים מצורפים רק אם הנתיב קיים, <code>Send()</code>.'],
+ ['הקוד','<code>read-mail.ps1</code> ו-<code>send-mail.ps1</code>. שני סקריפטים עם פרמטרים, שהמודל מפעיל.']],
+'מפת פרויקט':[
+ ['מה זה','<code>map_project.py</code>: Python עם ספרייה סטנדרטית בלבד. סורק קבצים מקומיים, בלי רשת ובלי מערכת חיצונית.'],
+ ['תוצר','<code>PROJECT_MAP.md</code> בשורש הפרויקט: מבנה, רכיבים, endpoints, תלויות. אחרי כן סוכנים ממלאים תיאורים.']]
+};
+let curS=Object.keys(SYS)[0];
+function drawSys(){
+ $('sysTabs').innerHTML='';
+ Object.keys(SYS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.setAttribute('aria-pressed',k===curS);b.onclick=()=>{curS=k;drawSys()};$('sysTabs').appendChild(b)});
+ $('sysTable').innerHTML=SYS[curS].map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('');
+}
+drawSys();
+
+/* ---------- 4. Invoke-Tfs stepper ---------- */
+const CODE=[
+ [1,"Assert-TfsConfig"],
+ [2,"$rel = $Path.TrimStart('/')"],
+ [2,"$req = @{"],
+ [2,"    Uri = $script:Base + '/' + $rel + $sep + 'api-version=' + $Ver"],
+ [0,"    Method = $Method"],
+ [3,"    UseDefaultCredentials = $true"],
+ [4,"    MaximumRedirection = 0"],
+ [0,"    TimeoutSec = $script:Cfg.TimeoutSec"],
+ [0,"}"],
+ [5,"$resp = Invoke-WebRequest @req"],
+ [6,"if ($status -ge 300 -and $status -lt 400) { throw ... 'REDIRECT' }"],
+ [7,"if ($text.Length -gt $script:MaxBodyChars) { throw ... 'TOOBIG' }"],
+ [8,"[Text.Encoding]::UTF8.GetString($stream.ToArray())"],
+ [9,"if (-not ($trimmed.StartsWith('{') -or $trimmed.StartsWith('['))) { throw ... 'PARSE' }"],
+ [9,"return (ConvertFrom-TfsJson -Text $text)"]
+];
+const IST=[
+ ['בדיקת הגדרות','<code>Assert-TfsConfig</code> זורק שגיאה אם <code>tfs-config.psd1</code> חסר או שנשארו בו placeholders. כך לא נשלחת בקשה לכתובת שגויה.'],
+ ['בניית הכתובת','הכתובת = <code>CollectionUrl</code> מהקונפיגורציה + הנתיב היחסי + <code>api-version</code> (ברירת מחדל 6.0, כי השרת תומך עד 6.0). המודל כותב רק את הנתיב, והשרת והפרויקט מגיעים מהקובץ.'],
+ ['הזהות','<code>UseDefaultCredentials = $true</code>: Windows מצרפת את הזהות המשולבת של המשתמש. אין כאן כותרת Authorization שמישהו כתב, ואין סוד שאפשר לדלוף.'],
+ ['בלי רידיירקט','<code>MaximumRedirection = 0</code>: אם השרת מפנה (לרוב לדף התחברות), לא עוקבים. כך ההזדהות לא יכולה "לברוח" לשרת אחר.'],
+ ['השליחה','הקריאה האמיתית. שגיאות HTTP נתפסות ומתורגמות להודעה אחידה <code>HTTP &lt;code&gt; &lt;method&gt; &lt;path&gt; :: &lt;message&gt;</code>. שם השרת לא נכלל בהודעה.'],
+ ['בדיקת סטטוס','כל 3xx נזרק כ-<code>REDIRECT</code> במקום להיחשב הצלחה.'],
+ ['תקרת גודל','תשובה מעל 5,000,000 תווים נזרקת כ-<code>TOOBIG</code>. זה שומר על חלון ההקשר של המודל מלהתמלא.'],
+ ['פענוח עברית','ב-PowerShell 5.1 תשובה בלי charset נקראת כ-ISO-8859-1 והעברית נשברת. לכן מפענחים ידנית את הבייטים כ-UTF-8.'],
+ ['JSON או שגיאה','אם התשובה לא מתחילה ב-<code>{</code> או <code>[</code>, זה כנראה דף HTML (התחברות/שגיאה) ← <code>PARSE</code>. אחרת מפענחים ל-אובייקט ומחזירים.']
+];
+let is=0;
+function drawI(){
+ $('icode').innerHTML=CODE.map(l=>'<span class="l'+(l[0]===is+1?' hl':'')+'">'+l[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+ $('istep').innerHTML='<b>צעד '+(is+1)+' מתוך '+IST.length+': '+IST[is][0]+'</b><p>'+IST[is][1]+'</p>';
+ $('iprog').style.width=((is+1)/IST.length*100)+'%';
+ $('iprev').disabled=is===0;$('inext').disabled=is===IST.length-1;
+}
+$('iprev').onclick=()=>{is--;drawI()};$('inext').onclick=()=>{is++;drawI()};drawI();
+
+/* ---------- 5. request builder ---------- */
+const OPS=[
+ {n:'רשימת ריפוזיטוריז',m:'GET',p:'{Proj}/_apis/git/repositories',note:'כך <code>Sync-CodeRepo</code> ו-<code>Find-TfsRepo</code> מוצאים ריפו לפי שם.'},
+ {n:'רשימת ויקים',m:'GET',p:'{Proj}/_apis/wiki/wikis',note:'נקודת ההתחלה של <code>Get-Wiki</code>.'},
+ {n:'שאילתת WIQL',m:'POST',p:'{Proj}/_apis/wit/wiql?$top=20',note:'גוף הבקשה: <code>{"query":"SELECT … FROM WorkItems WHERE …"}</code>. מחזיר ids בלבד.'},
+ {n:'פריטי עבודה (batch)',m:'POST',p:'_apis/wit/workitemsbatch',note:'גוף: <code>{"ids":[…],"fields":[…]}</code>, עד 200 ids בבקשה.'}
+];
+let op=0,ver='6.0';
+const VERS=['6.0','6.0-preview.1','7.0'];
+function drawReq(){
+ $('opBtns').innerHTML='';OPS.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.n;b.setAttribute('aria-pressed',i===op);b.onclick=()=>{op=i;drawReq()};$('opBtns').appendChild(b)});
+ $('verBtns').innerHTML='';VERS.forEach(v=>{const b=document.createElement('button');b.textContent=v;b.style.direction='ltr';b.setAttribute('aria-pressed',v===ver);b.onclick=()=>{ver=v;drawReq()};$('verBtns').appendChild(b)});
+ const o=OPS[op],sep=o.p.includes('?')?'&':'?';
+ $('reqOut').textContent=o.m+' https://<host מהקונפיג>/tfs/<collection>/'+o.p+sep+'api-version='+ver+'\nAuth: Windows integrated (Negotiate), נבחר אוטומטית ע"י Windows\nAccept/Content-Type: application/json; charset=utf-8';
+ $('reqNote').innerHTML=o.note+(ver==='7.0'?' <b>שים לב:</b> השרת תומך עד 6.0, ולכן גרסה 7.0 תיכשל.':'');
+ drawResp();
+}
+const RESP=[
+ ['200 + JSON','HTTP 200\n{"count":…,"value":[…]}','✅ הצלחה. התשובה מפוענחת ומוחזרת כאובייקטים.','ok'],
+ ['200 + דף HTML','HTTP 200\n<html>…login…</html>','Error: HTTP 200 GET … :: PARSE\nהשרת ענה בדף התחברות או שגיאה במקום JSON. בודקים את <code>CollectionUrl</code> ואת ההזדהות (<code>Test-TfsSetup</code>).','bad'],
+ ['302','HTTP 302 → …login…','Error: … :: REDIRECT not followed\nלא עוקבים אחרי הפניות, כדי שההזדהות לא תצא לשרת אחר. בדוק http מול https ואת נתיב ה-collection.','bad'],
+ ['400','HTTP 400','Error: HTTP 400 …\nלרוב גרסת API שגויה או חסרה, גוף לא תקין או שדה חובה חסר. בדוק את טבלת הגרסאות.','bad'],
+ ['401','HTTP 401','Error: HTTP 401 …\nלא מזוהה. כנראה המחשב לא מחובר עם חשבון הדומיין. מריצים <code>connectionData</code> לבדיקת הזהות ומדווחים.','bad'],
+ ['403','HTTP 403','Error: HTTP 403 …\nמזוהה אבל אין הרשאה. מדווחים איזו פעולה נכשלה. <b>לא מנסים דרך עוקפת.</b>','bad'],
+ ['404','HTTP 404','Error: HTTP 404 …\nנתיב, פרויקט, ריפו או id לא קיימים, או שילוב אזור/גרסה שגוי. מציגים מחדש רשימות ולא מנחשים.','ask'],
+ ['רשת (0)','(no response)','Error: HTTP 0 … (Kind = NETWORK)\nלא הגענו לשרת: רשת, VPN או כתובת שגויה.','bad']
+];
+let rs=0;
+function drawResp(){
+ $('respBtns').innerHTML='';RESP.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r[0];b.setAttribute('aria-pressed',i===rs);b.onclick=()=>{rs=i;drawResp()};$('respBtns').appendChild(b)});
+ let r=RESP[rs];
+ if(ver==='7.0'&&rs===0)r=RESP[3];
+ $('respOut').textContent=r[1];
+ const e=$('respExp');e.className='verdict v-'+r[3];e.innerHTML=r[2].replace(/\n/g,'<br>');
+}
+drawReq();
+
+/* ---------- 6. map ---------- */
+const MAP={
+ local:[
+  ['📁 %USERPROFILE%\\.claude\\skills','הסקילים: SKILL.md ו-scripts. אפשר להחליף בלי לפגוע בהגדרות.'],
+  ['⚙️ %USERPROFILE%\\.claude\\tfs-config.psd1','הכתובת של TFS והפרויקט, ועוד ערכים. מחוץ לתיקיות הסקילים, כדי שעדכון סקיל לא ידרוס אותו. הסוכן לא מדפיס אותו.'],
+  ['🗃️ %LOCALAPPDATA%\\ClaudeCodeSearch','snapshots של קוד שהורד כ-zip, לפי ריפו וענף, עם <code>meta.txt</code>. כאן הסקיל כותב, ולא במקום אחר.'],
+  ['✉️ Outlook (קלאסי)','תוכנה שרצה על המחשב. הסקריפטים מדברים אתה דרך COM.'],
+  ['🖥️ Git Bash ← powershell.exe','סביבת ההרצה. תהליך חדש בכל קריאה.']],
+ net:[
+  ['🏢 שרת TFS','Azure DevOps Server 2020: Boards, Git, Builds, Releases, Wiki, Test, Feeds. נגיש ב-HTTPS עם זהות Windows.'],
+  ['🗄️ SQL Server','מסד הנתונים של הפרויקט. גישה ישירה לפי מחרוזת החיבור, בקריאה בלבד.'],
+  ['💾 כונן M: (משותף לצוות)','<code>M:\\ClaudeWikiIndex</code>: אינדקס הוויקי המשותף. בנייה אחת משרתת את כולם. אם הכונן לא מחובר, הסקיל אומר "לא נגיש".']]
+};
+function drawMap(){
+ [['zLocal','local'],['zNet','net']].forEach(([id,k])=>{
+  $(id).innerHTML='';MAP[k].forEach(it=>{const b=document.createElement('button');b.innerHTML=it[0];b.onclick=()=>{$('mapInfo').innerHTML='<b>'+it[0]+'</b><p>'+it[1]+'</p>'};$(id).appendChild(b)});
+ });
+ $('mapInfo').innerHTML='<span class="mut">← בחר מקום.</span>';
+}
+drawMap();
+
+/* ---------- 8. diagnoser ---------- */
+const SYM=[
+ ['Import-Module נחסם','מדיניות ההרצה (Execution Policy) או קבצים שהורדו וסומנו כחסומים.','מוודאים שהפקודה כוללת <code>-ExecutionPolicy Bypass</code>. אם עדיין נחסם: <code>Unblock-File</code> על הקבצים בתיקיית <code>scripts\\</code>. <b>לא משנים</b> את מדיניות המחשב.'],
+ ['Config: file not found / placeholder','קובץ ההגדרות המשותף חסר או שלא מולאו בו הערכים.','מעתיקים את התבנית ל-<code>%USERPROFILE%\\.claude\\tfs-config.psd1</code>, ממלאים <code>CollectionUrl</code> ו-<code>Project</code>, ומריצים <code>Test-TfsSetup</code>.'],
+ ['הוויקי אומר "not reachable"','כונן M: לא מחובר, והאינדקס יושב עליו.','מחברים את הכונן. אפשר לעבוד בינתיים עם חיפוש חי (<code>Search-WikiLive</code>).'],
+ ['שגיאת PARSE','השרת החזיר HTML (התחברות/שגיאה) במקום JSON.','בודקים <code>CollectionUrl</code> (http/https ונתיב ה-collection) ומריצים <code>Test-TfsSetup</code>.'],
+ ['עברית מופיעה כ-????','הפלט או הגוף לא ב-UTF-8, או ש-.ps1 בלי BOM נקרא כ-ANSI.','משתמשים ב-<code>Invoke-Tfs</code> (שולח UTF-8) ובמודול שמגדיר פלט UTF-8. לא כותבים קבצי .ps1 זמניים.'],
+ ['404 על כתובת עם משתנה לפני ?','PowerShell קרא <code>$id?</code> כשם משתנה אחד.','כותבים <code>${id}?x=1</code>.'],
+ ['הפלט מגיע כ-CLIXML','שגיאות והתקדמות של PowerShell נשלחו כ-XML.','מוסיפים <code>-OutputFormat Text</code> ו-<code>$ProgressPreference = \'SilentlyContinue\'</code>.'],
+ ['SQL: "Several entries, pass -Name"','בקובץ יש כמה מחרוזות חיבור.','שואלים את המשתמש איזו, ומריצים עם <code>-Name</code>. שם הערך לא סודי; המחרוזת עצמה כן.'],
+ ['Outlook: שליחה נכשלה בפתרון נמען','<code>ResolveAll()</code> לא מצא את הנמען.','מעבירים כתובת מלאה ב-<code>-To</code>. ובודקים ש-Outlook פתוח ומחובר.']
+];
+let sy=-1;
+function drawSym(){
+ $('sym').innerHTML='';SYM.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.setAttribute('aria-pressed',i===sy);b.onclick=()=>{sy=i;drawSym()};$('sym').appendChild(b)});
+ $('symOut').innerHTML=sy<0?'<span class="mut">← בחר סימפטום.</span>':'<p><b>סיבה סבירה:</b> '+SYM[sy][1]+'</p><p><b>מה עושים:</b> '+SYM[sy][2]+'</p>';
+}
+drawSym();
+</script>
+</body>
+</html>

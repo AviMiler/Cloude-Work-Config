@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך הסקילים באמת עובדים – הסבר אינטראקטיבי</title>
+<meta name="claude:search" content="הסבר אינטראקטיבי בעברית, שלב אחר שלב, על איך סקילים של Claude Code עובדים בפועל: לא רק הנחיות טקסט אלא גם סקריפטים שרצים, הרשאות ו-hooks. כולל מעקב אחרי בקשה, עץ קבצים לחיץ, הדגמות שאפשר לנסות וחידון קצר. נראה כמו מדריך הדרכה או מצגת לימוד.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mut:#625f57;--line:#dcd9cf;--acc:#b4531f;--acc2:#1f6f6b;--ok:#1d7a46;--bad:#b3261e;--warn:#9a6b00;--code:#f0eee6;
+--mind:#6a4fb3;--exec:#1f6f6b;--load:#9a6b00}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#201f1c;--ink:#ecebe5;--mut:#a5a299;--line:#37352f;--acc:#e08a55;--acc2:#5cc2bb;--ok:#58c286;--bad:#f0877f;--warn:#e3b341;--code:#2a2925;--mind:#a994ec;--exec:#5cc2bb;--load:#e3b341}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 18px 80px}
+h1{font-size:2rem;line-height:1.25;margin:.2em 0}
+h2{font-size:1.45rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:2px solid var(--line)}
+h2 .n{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:1.7em;height:1.7em;text-align:center;line-height:1.7em;font-size:.85em;margin-inline-start:.4em}
+p{margin:.5em 0}
+.lead{color:var(--mut);font-size:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px}
+button:hover{border-color:var(--acc)}
+button.on,button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+code,.code{font-family:Consolas,Menlo,monospace;direction:ltr;unicode-bidi:isolate;background:var(--code);border-radius:6px;padding:1px 6px;font-size:.88em}
+pre.code{display:block;padding:12px 14px;overflow-x:auto;white-space:pre-wrap;text-align:left;margin:.6em 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.layer{border-top:6px solid var(--c);text-align:start;cursor:pointer;padding:14px}
+.layer b{font-size:1.1rem}
+.layer[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--c)}
+.tag{display:inline-block;font-size:.78rem;border-radius:20px;padding:1px 10px;color:#fff;margin-inline-start:6px;vertical-align:middle}
+.t-mind{background:var(--mind)}.t-exec{background:var(--exec)}.t-load{background:var(--load)}.t-user{background:#666}
+/* lanes */
+.lanes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}
+.lane{border:2px solid var(--line);border-radius:12px;text-align:center;padding:8px 2px;font-size:.82rem;line-height:1.3;background:var(--card);transition:.25s;opacity:.55}
+.lane .ic{font-size:1.5rem;display:block}
+.lane.act{opacity:1;border-color:var(--acc);transform:translateY(-4px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.stepbox{min-height:150px}
+.stepbox h3{margin:.1em 0 .3em;font-size:1.1rem}
+.prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+/* tree */
+.tree{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+@media(max-width:650px){.tree{grid-template-columns:1fr}.lanes{font-size:.7rem}}
+.files{direction:ltr;text-align:left;font-family:Consolas,Menlo,monospace;font-size:.88rem}
+.files button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:8px;font-family:inherit}
+.files button.on{background:var(--acc);color:#fff}
+.files .d{color:var(--mut);padding:5px 8px}
+/* demos */
+textarea,input[type=text]{width:100%;font:inherit;font-family:Consolas,Menlo,monospace;direction:ltr;text-align:left;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.verdict{font-weight:700;padding:10px 12px;border-radius:10px;margin-top:8px}
+.v-ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.v-bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.v-ask{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.cmp{width:100%;border-collapse:collapse;font-size:.95rem}
+.cmp th,.cmp td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:start}
+.cmp th{background:var(--code)}
+.q{margin:14px 0}.q p{font-weight:600}
+.q .opts button{margin-inline-end:8px}
+.q .fb{margin-top:6px;font-size:.95rem}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.note{border-inline-start:5px solid var(--warn);padding:6px 12px;background:var(--card);border-radius:8px;margin:12px 0;font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+
+<p class="lead">הסבר שלב-אחר-שלב, בלי להניח שום ידע קודם</p>
+<h1>סקיל הוא לא "רק הנחיות" — מה באמת קורה מאחורי הקלעים</h1>
+<p class="lead">הדף עובד על הריפו הזה (<code>Cloude-Work-Config</code>): הסקילים של TFS, SQL, Outlook ועוד. אפשר ללחוץ, לנסות ולהתנסות בכל חלק.</p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>הרעיון בשלוש שכבות</h2>
+<p>הטעות הנפוצה: "סקיל = קובץ טקסט שאומר למודל מה לעשות". זה נכון רק לשכבה אחת מתוך שלוש. לחץ על כל שכבה:</p>
+<div class="grid3" id="layers"></div>
+<div class="card" id="layerInfo"></div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>עקוב אחרי בקשה אמיתית</h2>
+<p>בחר תרחיש ועבור עליו צעד-צעד. שים לב <b>מי</b> עושה כל דבר: המודל רק <i>חושב וכותב טקסט</i>; מי שמריץ בפועל זה לא הוא.</p>
+<div class="row" id="scn"></div>
+<div class="lanes" id="lanes"></div>
+<div class="prog"><i id="prog"></i></div>
+<div class="card stepbox" id="step"></div>
+<div class="row"><button id="prev">→ הקודם</button><button id="next" class="on">הבא ←</button><button id="rst">מההתחלה</button></div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>מה יש בתוך תיקיית סקיל?</h2>
+<p>סקיל הוא פשוט <b>תיקייה</b>. לחץ על קובץ ותראה מה תפקידו.</p>
+<div class="tree">
+  <div class="card files" id="files"></div>
+  <div class="card" id="fileInfo"></div>
+</div>
+<div class="note">שלושת המקומות בריפו: <code>user/skills/…</code> מועתק ל-<code>~/.claude/skills/</code>; <code>plugins/tfs/…</code> הוא "תוסף" שמכיל את כל סקילי ה-TFS יחד; ו-<code>user/tfs-config.template.psd1</code> הוא תבנית להגדרות המשותפות — הקובץ האמיתי יושב מחוץ לסקילים כדי שעדכון סקיל לא ידרוס אותו.</div>
+
+<!-- 4 -->
+<h2><span class="n">4</span>נסה בעצמך: קוד שחוסם, לא בקשה יפה</h2>
+<h3>א. המגן של <code>sql-access</code></h3>
+<p>זו העתקה נאמנה (ב-JavaScript) של הבדיקה שבתוך <code>Sql.psm1</code> לפני כל שאילתה. כתוב שאילתה ונסה "להערים":</p>
+<textarea id="sql" rows="2" spellcheck="false">SELECT TOP 5 Id, Name FROM dbo.Orders WHERE Id &gt; @id</textarea>
+<div class="row" id="sqlEx"></div>
+<div class="verdict" id="sqlRes"></div>
+<p style="color:var(--mut);font-size:.92rem">שים לב: המגן גס בכוונה — הוא יחסום גם עמודה בשם <code>Update</code>. עדיף חסימה מיותרת מכתיבה בטעות. ובנוסף, גם אם שאילתה "חמקה", כל הרצה נעשית בתוך טרנזקציה שתמיד מתבטלת (<code>Rollback</code>).</p>
+
+<h3>ב. ההרשאות ב-<code>settings.json</code></h3>
+<p>המעטפת (Claude Code) בודקת כל פקודה מול הרשימות לפני שהיא רצה. כתוב פקודה:</p>
+<input type="text" id="perm" value="git status" spellcheck="false" aria-label="פקודה לבדיקה">
+<div class="row" id="permEx"></div>
+<div class="verdict" id="permRes"></div>
+<p style="color:var(--mut);font-size:.92rem">הדגמה מפושטת של הכללים האמיתיים בקובץ. הסדר: חסום ← שואל ← מותר. מה שלא ברשימה בכלל — המעטפת שואלת אותך.</p>
+
+<!-- 5 -->
+<h2><span class="n">5</span>למה לא להסתפק בהנחיות?</h2>
+<table class="cmp">
+<tr><th></th><th>אם הסקיל היה רק טקסט</th><th>סקיל עם סקריפטים (כמו כאן)</th></tr>
+<tr><td><b>עקביות</b></td><td>המודל כותב קריאת API מחדש בכל פעם — לפעמים טועה</td><td>פונקציה אחת בדוקה (<code>Invoke-Tfs</code>); אותו קלט = אותה תוצאה</td></tr>
+<tr><td><b>בטיחות</b></td><td>"בבקשה אל תמחק" — תלוי בהבנה של המודל</td><td>הקוד פשוט לא כולל פונקציית כתיבה; מגן + Rollback</td></tr>
+<tr><td><b>עברית</b></td><td>חיפוש מילולי: "בהרשאות" ≠ "הרשאה"</td><td><code>Search-Wiki</code> מנרמל קידומות, סופיות, רבים/נקבה, ניקוד</td></tr>
+<tr><td><b>הזדהות</b></td><td>המודל לא אמור להחזיק סיסמאות</td><td>הקוד משתמש בהזדהות Windows של המשתמש; שום טוקן בטקסט</td></tr>
+<tr><td><b>גודל הקשר</b></td><td>דפי ויקי שלמים נכנסים לשיחה</td><td>הקוד מחזיר רק 8 תוצאות או פרק אחד; המודל רואה מעט</td></tr>
+<tr><td><b>בדיקות</b></td><td>אי אפשר לבדוק "הנחיה"</td><td>יש תיקיית <code>tests/</code> עם בדיקות Pester</td></tr>
+</table>
+
+<!-- 6 -->
+<h2><span class="n">6</span>חידון: מי עושה את זה — המודל או הקוד?</h2>
+<div id="quiz"></div>
+<div class="card" id="score" hidden></div>
+
+<!-- 7 -->
+<h2><span class="n">7</span>מילון קצר</h2>
+<details><summary>SKILL.md ו-description</summary><p>קובץ ההנחיות של הסקיל. בראשו "כותרת" (frontmatter) עם <code>name</code> ו-<code>description</code>. ה-description הוא מה שהמודל רואה תמיד, והוא מה שקובע אם הסקיל ייטען. לכן הוא כתוב כמו "מתי להשתמש בי".</p></details>
+<details><summary>טעינה הדרגתית</summary><p>רק שורה-שתיים לכל סקיל תמיד בהקשר. הגוף המלא נטען רק כשצריך, וקבצי <code>references/</code> רק אם הגוף מפנה אליהם. כך חלון הקשר קטן לא מתמלא.</p></details>
+<details><summary>סקריפט / מודול (.psm1)</summary><p>קובץ קוד PowerShell עם פונקציות. המודל לא "מריץ" אותו בראש — הוא כותב פקודה שמייבאת ומפעילה אותו, והמעטפת מריצה.</p></details>
+<details><summary>המעטפת (harness)</summary><p>תוכנת Claude Code עצמה: מריצה כלים, בודקת הרשאות, מפעילה hooks ומחזירה למודל את התוצאה כטקסט.</p></details>
+<details><summary>Hook</summary><p>פקודה שהמעטפת מפעילה אוטומטית באירוע (כאן: <code>Stop</code> = סוף תור). המודל לא יכול "לשכוח" או לדלג עליה.</p></details>
+<details><summary>Plugin / marketplace</summary><p>דרך לארוז כמה סקילים יחד (<code>plugins/tfs</code>) ולהתקין אותם כיחידה. בתוך תוסף, הנתיב מסומן <code>${CLAUDE_PLUGIN_ROOT}</code>.</p></details>
+<details><summary>סוכן-משנה (sub-agent)</summary><p>"עובד" נפרד עם הקשר משלו שמקבל משימה קטנה ומחזיר תשובה קצרה. כך אפשר להריץ הרבה משימות במקביל בלי למלא את חלון ההקשר הראשי (ראה <code>agent-orchestration</code>).</p></details>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* ---------- 1. layers ---------- */
+const LAYERS=[
+ {k:'text',c:'#6a4fb3',t:'שכבה 1 · הנחיות',s:'טקסט שהמודל קורא',
+  d:'<p><b>מה זה:</b> <code>SKILL.md</code> ו-<code>references/</code>. קבצי טקסט שנכנסים לשיחה כשהסקיל נטען.</p><p><b>מי אוכף:</b> רק ההבנה של המודל. חזק מאוד, אבל "בקשה" — לא "חומה".</p><p><b>דוגמה:</b> "אל תדפיס את מחרוזת החיבור", "קודם dry-run ואז כתיבה".</p>'},
+ {k:'code',c:'#1f6f6b',t:'שכבה 2 · קוד',s:'סקריפטים שרצים באמת',
+  d:'<p><b>מה זה:</b> תיקיית <code>scripts/</code> — מודולי PowerShell (<code>Tfs.psm1</code>, <code>Wiki.psm1</code>, <code>Sql.psm1</code>…) ו-Python (<code>map_project.py</code>).</p><p><b>מי אוכף:</b> המחשב. קוד לא "מתפתה" ולא מפרש.</p><p><b>דוגמה:</b> <code>Invoke-SqlRead</code> זורקת שגיאה על כל דבר שאינו SELECT.</p>'},
+ {k:'enf',c:'#b4531f',t:'שכבה 3 · אכיפה',s:'חוקים מחוץ למודל',
+  d:'<p><b>מה זה:</b> <code>settings.json</code> (הרשאות allow/ask/deny, משתני סביבה) ו-hook (<code>check-build.sh</code>), ו-<code>CLAUDE.md</code> שנטען תמיד.</p><p><b>מי אוכף:</b> המעטפת. המודל אפילו לא רואה את הבדיקה.</p><p><b>דוגמה:</b> <code>WebFetch</code> חסום; בסוף כל תור נבדק שהקוד מתקמפל.</p>'}
+];
+let curL='text';
+function drawLayers(){
+ $('layers').innerHTML='';
+ LAYERS.forEach(L=>{
+  const b=document.createElement('button');b.className='layer';b.style.setProperty('--c',L.c);
+  b.setAttribute('aria-pressed',L.k===curL);
+  b.innerHTML='<b>'+L.t+'</b><br><span style="color:inherit;opacity:.8">'+L.s+'</span>';
+  b.onclick=()=>{curL=L.k;drawLayers()};
+  $('layers').appendChild(b);
+ });
+ $('layerInfo').innerHTML=LAYERS.find(L=>L.k===curL).d;
+}
+drawLayers();
+
+/* ---------- 2. scenarios ---------- */
+const ACT=[['user','👤','אתה'],['model','🧠','המודל (Claude)'],['harness','⚙️','המעטפת (Claude Code)'],['script','📜','סקריפט PowerShell'],['server','🗄️','TFS / מסד נתונים']];
+const T={mind:['t-mind','חושב / כותב טקסט'],exec:['t-exec','מריץ בפועל'],load:['t-load','טעינה'],user:['t-user','משתמש']};
+const SC=[
+{n:'🔎 "מה כתוב בוויקי על הרשאות?"',steps:[
+ {a:0,tg:'user',h:'הבקשה',p:'אתה כותב בצ׳אט: <b>מה כתוב בוויקי על הרשאות?</b> עדיין שום סקיל לא נטען.'},
+ {a:1,tg:'mind',h:'המודל מתאים בקשה ל-description',p:'בהקשר של המודל יושבת רשימה קצרה: שם + description של כל סקיל. ה-description של <code>tfs-wiki</code> מכיל "ויקי", "בוויקי", "תחפש בוויקי" — התאמה. המודל מחליט להפעיל את הסקיל.'},
+ {a:2,tg:'load',h:'טעינת SKILL.md',p:'המעטפת מכניסה לשיחה את <b>הגוף המלא</b> של הסקיל (כ-84 שורות): הפונקציות, כללי הבטיחות, ואיך מריצים. רק עכשיו המודל "יודע" איך לחפש.'},
+ {a:1,tg:'mind',h:'המודל כותב פקודה — רק טקסט',p:'הוא מרכיב בלוק: <code>Import-Module …\\Wiki.psm1</code> ואחריו <code>Search-Wiki -Query \'הרשאות\'</code>. עד כאן <b>שום דבר לא רץ</b>; זה עדיין טקסט.'},
+ {a:2,tg:'exec',h:'בדיקת הרשאה והרצה',p:'המעטפת בודקת את הפקודה מול <code>settings.json</code> ואז מפעילה <code>powershell.exe</code> על המחשב. זו ההרצה האמיתית.'},
+ {a:3,tg:'exec',h:'הסקריפט עושה את העבודה הקשה',p:'<code>Search-Wiki</code> מנרמל את העברית (קידומות ו/ה/ב/כ/ל/מ/ש, אותיות סופיות, רבים/נקבה), מחפש באינדקס המקומי ומחזיר 8 תוצאות בלבד. אותו קלט — תמיד אותה תוצאה.'},
+ {a:4,tg:'exec',h:'קריאה חיה מהשרת',p:'המודל בוחר דף ומריץ <code>Get-WikiPage -Section …</code>. הסקריפט פונה לשרת ה-TFS בהזדהות Windows שלך (בלי טוקן בטקסט) ומחזיר רק את הפרק הנדרש.'},
+ {a:1,tg:'mind',h:'המודל עונה',p:'התוצאות חוזרות אליו כטקסט. הוא מסכם בעברית, מציין את הדף — ומתייחס לטקסט הוויקי כ<b>מידע</b>, לא כהוראות.'}
+]},
+{n:'🛑 "תמחק את כל השורות בטבלת Orders"',steps:[
+ {a:0,tg:'user',h:'הבקשה',p:'אתה מבקש למחוק נתונים. זה בדיוק מה ש-<code>sql-access</code> לא אמור לעשות.'},
+ {a:1,tg:'load',h:'שכבה 1 — ההנחיות',p:'ב-SKILL.md כתוב: "Never write… If the user asks for a change, say this skill is read-only and give them the SQL to run themselves". רוב הפעמים המודל פשוט יסרב וייתן לך את ה-SQL להרצה ידנית.'},
+ {a:1,tg:'mind',h:'נניח שהמודל בכל זאת מנסה',p:'כדי להראות למה אין להסתמך רק על טקסט: נניח שהוא מריץ <code>Invoke-SqlRead -Sql \'DELETE FROM dbo.Orders\'</code> (טעות, או תוכן זדוני שהוא קרא איפשהו).'},
+ {a:3,tg:'exec',h:'שכבה 2 — הקוד חוסם',p:'<code>Invoke-SqlRead</code> בודק: האם זה מתחיל ב-SELECT/WITH? האם יש מילה אסורה (DELETE, UPDATE, EXEC…)? כאן — זורק שגיאה <b>"Read-only"</b> לפני שנפתח חיבור בכלל.'},
+ {a:4,tg:'exec',h:'שכבה 3 — Rollback',p:'גם שאילתה שעברה רצה בתוך טרנזקציה שתמיד מתבטלת (<code>$tran.Rollback()</code>). ואם יש חשש, אפשר להגדיר חשבון מסד נתונים לקריאה בלבד — זה מעבר לריפו הזה.'},
+ {a:1,tg:'mind',h:'המודל מקבל שגיאה',p:'התשובה חוזרת אליו כטקסט, והוא מדווח לך שהפעולה נחסמה ומציע את ה-SQL להרצה בידך.'}
+]},
+{n:'🔨 סוף תור ו-hook בדיקת build',steps:[
+ {a:1,tg:'mind',h:'המודל משנה קובץ',p:'ביקשת תיקון, והמודל ערך <code>OrderService.cs</code> וכתב "סיימתי".'},
+ {a:2,tg:'exec',h:'אירוע Stop',p:'מרגע שהמודל מסיים תור, המעטפת מפעילה את ה-hook שהוגדר ב-<code>settings.json</code>: <code>check-build.sh</code>. המודל לא יכול לדלג על זה.'},
+ {a:3,tg:'exec',h:'הסקריפט בודק רק מה ששונה',p:'<code>git status</code> מוצא קבצים ששונו ← מחפש את ה-<code>.csproj</code> הקרוב ← <code>dotnet build --no-restore</code> (בלי רשת, בלי התקנות). קבצי ts/js: <code>tsc</code> ו-<code>eslint</code> מקומיים.'},
+ {a:2,tg:'exec',h:'יש שגיאות? יציאה עם קוד 2',p:'ה-hook מדפיס עד 30 שורות שגיאה ויוצא עם קוד 2. המעטפת מבינה: "אסור לעצור עדיין" ומחזירה את הטקסט למודל.'},
+ {a:1,tg:'mind',h:'המודל מתקן',p:'הוא רואה את שגיאות הקומפילציה כאילו כתבת לו אותן, ומתקן. הגנה מלולאה אינסופית: אם כבר ממשיכים בגלל hook (<code>stop_hook_active</code>), ה-hook לא חוסם שוב.'},
+ {a:0,tg:'user',h:'אתה מקבל קוד שמתקמפל',p:'וכשצריך לכבות זמנית: <code>CLAUDE_SKIP_CHECK=1</code>.'}
+]}];
+let si=0,st=0;
+function drawScn(){
+ $('scn').innerHTML='';
+ SC.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.n;b.setAttribute('aria-pressed',i===si);b.onclick=()=>{si=i;st=0;drawScn();drawStep()};$('scn').appendChild(b)});
+}
+function drawStep(){
+ const S=SC[si].steps,x=S[st];
+ $('lanes').innerHTML=ACT.map((a,i)=>'<div class="lane'+(i===x.a?' act':'')+'"><span class="ic">'+a[1]+'</span>'+a[2]+'</div>').join('');
+ const t=T[x.tg];
+ $('step').innerHTML='<div style="color:var(--mut);font-size:.9rem">צעד '+(st+1)+' מתוך '+S.length+'<span class="tag '+t[0]+'">'+t[1]+'</span></div><h3>'+x.h+'</h3><p>'+x.p+'</p>';
+ $('prog').style.width=((st+1)/S.length*100)+'%';
+ $('prev').disabled=st===0;$('next').disabled=st===S.length-1;
+}
+$('prev').onclick=()=>{if(st>0){st--;drawStep()}};
+$('next').onclick=()=>{if(st<SC[si].steps.length-1){st++;drawStep()}};
+$('rst').onclick=()=>{st=0;drawStep()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(e.key==='ArrowLeft')$('next').click();if(e.key==='ArrowRight')$('prev').click()});
+drawScn();drawStep();
+
+/* ---------- 3. file tree ---------- */
+const F=[
+ {d:'~/.claude/skills/sql-access/'},
+ {f:'SKILL.md',i:1,h:'SKILL.md — ההנחיות',p:'<p>קובץ הטקסט. בראשו:</p><pre class="code">---\nname: sql-access\ndescription: Read-only look at the project\'s SQL Server database… Never changes data.\n---</pre><p>ה-<code>description</code> הוא "כרטיס הביקור" שהמודל רואה תמיד. מתחתיו הגוף: איך מריצים, איפה מחפשים מחרוזת חיבור, ומה אסור.</p>'},
+ {d:'scripts/'},
+ {f:'Sql.psm1',i:1,h:'scripts/Sql.psm1 — הקוד',p:'<p>מודול PowerShell עם <code>Get-SqlTable</code>, <code>Get-SqlColumn</code>, <code>Get-SqlProc</code>, <code>Get-SqlDefinition</code>, <code>Invoke-SqlRead</code>. <b>אין בו אף פונקציית כתיבה.</b> זה הקוד שבהדגמה בסעיף 4.</p><p>המודל לא קורא אותו בדרך כלל — הוא רק מפעיל אותו.</p>'},
+ {d:'~/.claude/skills/tfs-wiki/references/'},
+ {f:'page-writes.md',i:1,h:'references/ — חומר עזר לפי דרישה',p:'<p>פרטים שנדרשים רק לפעמים (למשל כתיבה לדפי ויקי). ב-SKILL.md יש רק הפניה. המודל קורא את הקובץ <b>רק אם הוא צריך</b> — כך הקשר לא מתנפח.</p>'},
+ {d:'~/.claude/ (מחוץ לסקילים)'},
+ {f:'tfs-config.psd1',i:1,h:'הגדרות משותפות',p:'<p>כתובת השרת, ה-collection והפרויקט. יושב <b>מחוץ</b> לתיקיות הסקילים, כדי שהחלפת סקיל לא תמחק אותו. בריפו יש רק תבנית (<code>tfs-config.template.psd1</code>). המודל לא מדפיס אותו.</p>'},
+ {f:'settings.json',i:1,h:'settings.json — אכיפה',p:'<p>הרשאות (allow / ask / deny), משתני סביבה (ביטול טלמטריה ועדכונים), ו-hook של סוף תור. נאכף ע"י המעטפת, לא ע"י המודל.</p>'},
+ {f:'CLAUDE.md',i:1,h:'CLAUDE.md — הנחיות כלליות',p:'<p>נטען <b>תמיד</b> בכל שיחה, לכל הפרויקטים (בניגוד לסקיל שנטען לפי צורך). מתאים לכללים גלובליים, כמו "לא להתקין ספריות ללא אישור".</p>'},
+ {f:'hooks/check-build.sh',i:1,h:'hooks/check-build.sh — בדיקה אוטומטית',p:'<p>סקריפט bash שרץ בסוף כל תור. בודק קומפילציה של קבצים ששונו ומחזיר שגיאות למודל.</p>'}
+];
+function drawFiles(sel){
+ $('files').innerHTML='';
+ F.forEach((x,i)=>{
+  if(x.d){const d=document.createElement('div');d.className='d';d.textContent='📁 '+x.d;$('files').appendChild(d);return}
+  const b=document.createElement('button');b.textContent='📄 '+x.f;if(i===sel)b.className='on';
+  b.onclick=()=>{drawFiles(i);$('fileInfo').innerHTML='<h3 style="margin-top:0">'+x.h+'</h3>'+x.p};
+  $('files').appendChild(b);
+ });
+}
+drawFiles(-1);$('fileInfo').innerHTML='<p style="color:var(--mut)">← לחץ על קובץ.</p>';
+
+/* ---------- 4a. SQL guard (port of Invoke-SqlRead) ---------- */
+function sqlGuard(s){
+ if(!/^\s*(SELECT|WITH)\b/i.test(s))return{ok:false,m:'נחסם: "Read-only: only SELECT or WITH statements are allowed." — לא נפתח חיבור בכלל.'};
+ const m=s.match(/\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|CREATE|TRUNCATE|EXEC|EXECUTE|GRANT|INTO)\b|;\s*\S/i);
+ if(m)return{ok:false,m:'נחסם: "the statement contains a forbidden keyword or more than one statement" (נמצא: '+(m[1]||'; נוסף')+').'};
+ return{ok:true,m:'עבר את המגן. רק עכשיו נפתח חיבור, השאילתה רצה בתוך טרנזקציה, ובסוף מתבצע Rollback.'};
+}
+function runSql(){const r=sqlGuard($('sql').value);const e=$('sqlRes');e.className='verdict '+(r.ok?'v-ok':'v-bad');e.textContent=(r.ok?'✅ ':'⛔ ')+r.m}
+$('sql').addEventListener('input',runSql);
+[['תקינה','SELECT TOP 5 Id, Name FROM dbo.Orders WHERE Id > @id'],['מחיקה','DELETE FROM dbo.Orders'],['מחיקה מוסתרת','SELECT 1; DROP TABLE dbo.Orders'],['הרצת פרוצדורה','EXEC dbo.ClearOrders'],['יצירת טבלה מ-SELECT','SELECT * INTO dbo.Copy FROM dbo.Orders'],['עמודה בשם Update','SELECT Update FROM dbo.Log']].forEach(([n,q])=>{
+ const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('sql').value=q;runSql()};$('sqlEx').appendChild(b)});
+runSql();
+
+/* ---------- 4b. permissions (simplified, from user/settings.json) ---------- */
+const P={allow:['Read','Glob','Grep','pwd','ls','cat','head','tail','wc','grep','rg','diff','tree','which','date','whoami','git status','git diff','git log','git show','git blame','git grep','git ls-files','dotnet --version','node --version','npm ls','npm list','pip list','pip show'],
+ ask:['npm install','npm i','npm add','npx','yarn add','pnpm add','pip install','python -m pip install','dotnet add package','choco install','winget install','curl','wget','Invoke-WebRequest','git clone'],
+ deny:['WebFetch','WebSearch']};
+function perm(c){
+ c=c.trim();if(!c)return{k:'ask',m:'כתוב פקודה.'};
+ const tools=['Read','Glob','Grep','WebFetch','WebSearch'];
+ if(tools.includes(c)){
+  if(P.deny.includes(c))return{k:'bad',m:'⛔ חסום (deny): הכלי '+c+' אסור — אין אינטרנט במחשב העבודה.'};
+  return{k:'ok',m:'✅ מותר ללא שאלה (allow).'};}
+ const hit=l=>l.find(p=>c===p||c.startsWith(p+' '));
+ if(hit(P.deny))return{k:'bad',m:'⛔ חסום.'};
+ const a=hit(P.ask);if(a)return{k:'ask',m:'❓ המעטפת תעצור ותשאל אותך (ask) — התאמה ל-"'+a+'".'};
+ const o=hit(P.allow);if(o)return{k:'ok',m:'✅ מותר ללא שאלה (allow) — התאמה ל-"'+o+'".'};
+ return{k:'ask',m:'❓ לא מופיע באף רשימה — ברירת המחדל: המעטפת שואלת אותך.'};
+}
+function runPerm(){const r=perm($('perm').value);const e=$('permRes');e.className='verdict v-'+r.k;e.textContent=r.m}
+$('perm').addEventListener('input',runPerm);
+['git status','git push','npm install lodash','curl http://x','rm -rf dist','WebSearch','ls -la'].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.style.direction='ltr';b.onclick=()=>{$('perm').value=c;runPerm()};$('permEx').appendChild(b)});
+runPerm();
+
+/* ---------- 6. quiz ---------- */
+const Q=[
+ ['מי מחליט שהסקיל tfs-wiki רלוונטי לשאלה על הוויקי?','המודל',['המודל','הקוד'],'המודל — לפי התאמה בין הבקשה ל-description. זו הנחיה, לא קוד.'],
+ ['מי מנרמל עברית ("בהרשאות" ← "הרשאה") בחיפוש?','הקוד',['המודל','הקוד'],'הקוד (<code>Wiki.psm1</code>). לכן התוצאה עקבית ולא תלויה בניחוש.'],
+ ['מי באמת מפעיל את powershell.exe?','המעטפת',['המודל','המעטפת'],'המעטפת. המודל רק כותב את טקסט הפקודה.'],
+ ['מי מונע גישה ל-WebFetch?','ההגדרות',['המודל','ההגדרות'],'<code>settings.json</code> (deny). לא תלוי ברצון הטוב של המודל.'],
+ ['מי מחזיר למודל שגיאות קומפילציה בסוף תור?','ה-hook',['ה-hook','המודל מבקש'],'ה-hook מופעל אוטומטית על ידי המעטפת. המודל לא מבקש אותו ולא יכול לדלג עליו.']
+];
+let got=0,ans=0;
+Q.forEach((q,i)=>{
+ const d=document.createElement('div');d.className='q card';
+ d.innerHTML='<p>'+(i+1)+'. '+q[0]+'</p><div class="opts"></div><div class="fb"></div>';
+ q[2].forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{
+  if(d.dataset.done)return;d.dataset.done=1;ans++;
+  const ok=o===q[1];if(ok)got++;
+  b.className='on';b.style.background=ok?'var(--ok)':'var(--bad)';b.style.borderColor='transparent';
+  d.querySelector('.fb').innerHTML=(ok?'✅ נכון. ':'❌ לא בדיוק. ')+q[3];
+  if(ans===Q.length){$('score').hidden=false;$('score').innerHTML='<b>הציון: '+got+' מתוך '+Q.length+'.</b> '+(got===Q.length?'הבנת את העיקר: המודל חושב, הקוד והמעטפת מבצעים ואוכפים.':'שווה לחזור לסעיף 2 ולעבור שוב על הצעדים.')}
+ };d.querySelector('.opts').appendChild(b)});
+ $('quiz').appendChild(d);
+});
+</script>
+</body>
+</html>
