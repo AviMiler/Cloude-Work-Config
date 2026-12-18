@@ -4,7 +4,7 @@ Reviewed every branch on `origin` against `origin/main` (`0e531fa`).
 Deleting remote branches is not possible from the cloud session (git push --delete is refused),
 so delete them by hand in GitHub (Branches page) or from a full-access machine.
 
-## Delete: nothing unique left
+## Delete: nothing unique left (the 3 branches under "Handled" can be deleted too: 17 in total)
 
 | Branch | Why |
 |---|---|
@@ -23,13 +23,13 @@ so delete them by hand in GitHub (Branches page) or from a full-access machine.
 | `ccr-b073ec15-0c8ws9` | Same old history; the "simplified sql-access" it adds is already in main |
 | `ccr-bf060d6a-es032i` | Same as above |
 
-## Keep: has content that main does not
+## Handled: ported into this repo, now safe to delete
 
-| Branch | What is missing from main |
+| Branch | What was done |
 |---|---|
-| `claude/fervent-meitner-btq2wg` | tfs-git: `-Author`, `Get-TfsCommitChanges` (short sha), commit pitfalls, tfs-core PS5.1 index rule. Main moved TFS skills into `plugins/tfs`, so this needs porting by hand (do not merge). Drop its speed-test prompts commits. |
-| `claude/charming-pasteur-o0pbcr` | `explainer/skills-explained.html` and `explainer/skills-access-systems.html` (interactive explainers). Decide whether they belong in the repo. |
-| `ccr-5f641c4a-vv0w08` | One small item: sql-access section "Only reading a procedure" (ask the user to paste it instead of connecting). The big-work skill on this branch was removed from main on purpose (DECISIONS.md, 2026-12-13): do not restore it. After porting the sql-access paragraph, delete the branch. |
+| `claude/fervent-meitner-btq2wg` | tfs-git `-Author`, `Get-TfsCommitChanges`, commit pitfalls and tfs-core PS5.1 index rule ported to `plugins/tfs` (commit 58cd6d5). Its speed-test prompts commits were dropped on purpose. |
+| `claude/charming-pasteur-o0pbcr` | The two explainer pages were copied to `explainer/` (commit 221606e). |
+| `ccr-5f641c4a-vv0w08` | Nothing taken: the sql-access "only reading a procedure" paragraph was removed from main on purpose (CHANGELOG 2026-12-15), and big-work was removed on purpose (DECISIONS.md, 2026-12-13). |
 
 ## Not checked
 Only branches of this repository are visible from here. Branches in other environments or repos were not checked.
